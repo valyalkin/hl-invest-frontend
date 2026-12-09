@@ -3,7 +3,8 @@ import { signIn, sql } from './support';
 
 /**
  * US3 against the real stack. Rows are written straight into job_runs, as the worker would, then
- * removed again; `jobs` is seed data and never touched.
+ * removed again. `jobs` is seed data: only the Stale case moves its registered_at back, and puts it
+ * back afterwards.
  */
 const JOB = 'heartbeat';
 
@@ -83,7 +84,10 @@ test.describe('US3: Data status', () => {
       reason: 'Heartbeat failed: database unavailable',
     });
     await open(page);
-    await expect(panel(page).getByText('Failed')).toBeVisible();
+    // Exact: the failure reason also contains the word.
+    await expect(
+      panel(page).getByText('Failed', { exact: true }),
+    ).toBeVisible();
     await expect(
       panel(page).getByText('Heartbeat failed: database unavailable'),
     ).toBeVisible();
@@ -106,16 +110,27 @@ test.describe('US3: Data status', () => {
   });
 
   test('a success three days ago is Stale', async ({ page }) => {
-    insertRun({
-      status: 'SUCCEEDED',
-      startedAgo: '3 days',
-      finishedAgo: '3 days',
-    });
-    await open(page);
-    await expect(panel(page).getByText('Stale')).toBeVisible();
-    await expect(
-      panel(page).getByText('No successful run in the last 48 hours'),
-    ).toBeVisible();
+    // A job registered less than staleAfter ago is never stale (its first run is not due yet), and
+    // a fresh database registers heartbeat just now, so age the registration for this case only.
+    sql(
+      `UPDATE jobs SET registered_at = registered_at - interval '7 days' WHERE name = '${JOB}'`,
+    );
+    try {
+      insertRun({
+        status: 'SUCCEEDED',
+        startedAgo: '3 days',
+        finishedAgo: '3 days',
+      });
+      await open(page);
+      await expect(panel(page).getByText('Stale')).toBeVisible();
+      await expect(
+        panel(page).getByText('No successful run in the last 48 hours'),
+      ).toBeVisible();
+    } finally {
+      sql(
+        `UPDATE jobs SET registered_at = registered_at + interval '7 days' WHERE name = '${JOB}'`,
+      );
+    }
   });
 
   test('25 runs: the 20 newest, newest first, within 2 s', async ({ page }) => {
