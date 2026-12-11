@@ -47,3 +47,23 @@ export function DataStatusSkeleton() {
     </div>
   );
 }
+
+/** Mirrors the Companies filters and table. */
+export function CompaniesSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="companies-skeleton"
+      className="flex flex-col gap-4"
+    >
+      <div className="h-10 rounded bg-line-soft" />
+      <div
+        className={`${shimmer} rounded-xl border border-line bg-surface p-6`}
+      >
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="mb-3 h-5 rounded bg-line-soft last:mb-0" />
+        ))}
+      </div>
+    </div>
+  );
+}

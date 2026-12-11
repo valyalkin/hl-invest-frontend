@@ -73,3 +73,31 @@ export type JobRun = Schemas['JobRun'];
 export type JobRunPage = Schemas['JobRunPage'];
 export type JobRunStatus = Schemas['JobRunStatus'];
 export type RunCounts = Schemas['RunCounts'];
+
+/** The US company universe (002 contracts/openapi.yaml). Generated, never hand-written. */
+export type CompanySummary = Schemas['CompanySummary'];
+export type CompanySummaryPage = Schemas['CompanySummaryPage'];
+export type ExchangeMic = Schemas['ExchangeMic'];
+export type ScorecardModel = Schemas['ScorecardModel'];
+export type CompanyStatus = Schemas['CompanyStatus'];
+export type InactiveReason = Schemas['InactiveReason'];
+export type Money = Schemas['Money'];
+
+export const COMPANY_SORTS = [
+  'name,asc',
+  'name,desc',
+  'publicFloat,desc',
+  'publicFloat,asc',
+] as const;
+export type CompanySort = (typeof COMPANY_SORTS)[number];
+
+/** The Companies list's URL search params, as the API takes them (`listCompanies`). */
+export type CompanyQuery = {
+  q?: string;
+  exchange?: ExchangeMic;
+  scorecardModel?: ScorecardModel;
+  cyclical?: boolean;
+  status?: CompanyStatus;
+  sort?: CompanySort;
+  page?: number;
+};

@@ -6,10 +6,11 @@ import { usePathname } from 'next/navigation';
 
 export const NAV_LINKS: ReadonlyArray<{ href: Route; label: string }> = [
   { href: '/home', label: 'Home' },
+  { href: '/companies', label: 'Companies' },
   { href: '/data-status', label: 'Data status' },
 ];
 
-/** The two sections, the current one marked with aria-current (FR-009). Client only for the path. */
+/** The sections, the current one marked with aria-current (FR-009). Client only for the path. */
 export default function NavLinks() {
   const pathname = usePathname();
   return (

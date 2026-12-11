@@ -3,12 +3,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { server } from '@/mocks/server';
 import {
   ensureMyProfile,
+  fetchCompanies,
   fetchJobRuns,
   fetchJobStatuses,
 } from '@/app/lib/data';
 import { ApiError, ApiUnavailableError } from '@/app/lib/definitions';
 import {
   HEARTBEAT_ID,
+  companyPage,
   jobRunPage,
   jobStatusPage,
   profile,
@@ -138,6 +140,41 @@ describe('failures (US5)', () => {
     server.use(http.get(`${API}/jobs/:jobId/runs`, () => HttpResponse.error()));
     await expect(fetchJobRuns(HEARTBEAT_ID)).rejects.toBeInstanceOf(
       ApiUnavailableError,
+    );
+  });
+});
+
+describe('fetchCompanies', () => {
+  it('sends only the set params plus the page size, with the bearer token', async () => {
+    let seen: Seen | undefined;
+    server.use(
+      http.get(`${API}/companies`, ({ request }) => {
+        seen = capture(request);
+        return HttpResponse.json(companyPage());
+      }),
+    );
+    await expect(
+      fetchCompanies({ q: 'goog', cyclical: false, exchange: undefined }),
+    ).resolves.toEqual(companyPage());
+    expect(Object.fromEntries(seen?.url.searchParams ?? [])).toEqual({
+      q: 'goog',
+      cyclical: 'false',
+      size: '50',
+    });
+    expect(seen?.auth).toBe('Bearer test-token');
+  });
+
+  it('sends the user back to sign in, returning to /companies, on a 401', async () => {
+    server.use(
+      http.get(`${API}/companies`, () =>
+        HttpResponse.json(
+          { type: 'urn:problem:hl-invest:unauthenticated', status: 401 },
+          { status: 401 },
+        ),
+      ),
+    );
+    await expect(fetchCompanies()).rejects.toThrow(
+      'NEXT_REDIRECT /auth/login?returnTo=/companies',
     );
   });
 });

@@ -1,5 +1,8 @@
 import type {
   BaseCurrency,
+  InactiveReason,
+  Money,
+  ScorecardModel,
   JobStatus,
   ProfileNames,
 } from '@/app/lib/definitions';
@@ -138,4 +141,72 @@ export function jobDisplayState(job: JobStatus): JobDisplayState {
     showLastSuccess:
       job.lastSuccessfulRun !== null && run.status !== 'SUCCEEDED',
   };
+}
+
+const SCALES: ReadonlyArray<readonly [number, string]> = [
+  [1e12, 'T'],
+  [1e9, 'B'],
+  [1e6, 'M'],
+  [1e3, 'K'],
+];
+
+/**
+ * "391.0 B" from an exact decimal string. Display only: the value is rounded for reading, and the
+ * exact amount stays in the API response.
+ */
+export function formatCompact(amount: string): string {
+  const value = Number(amount);
+  if (!Number.isFinite(value)) {
+    return amount;
+  }
+  const scale = SCALES.find(([limit]) => Math.abs(value) >= limit);
+  if (!scale) {
+    return value.toFixed(0);
+  }
+  return `${(value / scale[0]).toFixed(1)} ${scale[1]}`;
+}
+
+/** "US$2.6 T" for USD, else "391.0 B EUR". */
+export function formatMoneyCompact(money: Money): string {
+  const compact = formatCompact(money.amount);
+  return money.currency === 'USD'
+    ? `US$${compact}`
+    : `${compact} ${money.currency}`;
+}
+
+const SCORECARDS: Record<ScorecardModel, string> = {
+  GENERAL: 'General',
+  BANK: 'Bank',
+  INSURANCE: 'Insurance',
+  REIT: 'REIT',
+};
+
+export function scorecardLabel(model: ScorecardModel): string {
+  return SCORECARDS[model];
+}
+
+const INACTIVE_REASONS: Record<InactiveReason, string> = {
+  NOT_LISTED: 'No longer listed',
+  BELOW_SIZE_THRESHOLD: 'Below size threshold',
+  NOT_A_10K_FILER: 'No longer files a 10-K',
+  NO_RECENT_ANNUAL_REPORT: 'No recent annual report',
+  EXCLUDED_TYPE: 'Excluded company type',
+};
+
+export function inactiveReasonLabel(reason: InactiveReason): string {
+  return INACTIVE_REASONS[reason];
+}
+
+/** "2024-06-28" → "28 Jun 2024", read as a calendar date (no time zone shift). */
+export function formatDate(iso: string): string {
+  const [year, month, day] = iso.split('-').map(Number);
+  if (!year || !month || !day) {
+    return iso;
+  }
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 }

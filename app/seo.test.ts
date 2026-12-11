@@ -14,7 +14,7 @@ it('robots disallows the signed-in and auth routes', async () => {
   const result = await robots();
   const [rule] = [result.rules].flat();
   expect(rule?.disallow).toEqual(
-    expect.arrayContaining(['/home', '/data-status', '/auth/']),
+    expect.arrayContaining(['/home', '/companies', '/data-status', '/auth/']),
   );
   expect(result.sitemap).toBe('http://app.test/sitemap.xml');
 });

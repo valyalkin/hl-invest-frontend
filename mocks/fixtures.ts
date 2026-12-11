@@ -1,4 +1,6 @@
 import type {
+  CompanySummary,
+  CompanySummaryPage,
   JobRun,
   JobRunPage,
   JobStatus,
@@ -80,4 +82,44 @@ export const jobStatusPage = (items: JobStatus[] = [job()]): JobStatusPage => ({
 export const jobRunPage = (items: JobRun[] = [run()]): JobRunPage => ({
   items,
   page: { number: 0, size: 20, totalElements: items.length, totalPages: 1 },
+});
+
+export const APPLE_ID = '6b1f0c52-7d0e-4f4a-9c55-2f2a8a1d3e10';
+
+export function company(
+  overrides: Partial<CompanySummary> = {},
+): CompanySummary {
+  return {
+    id: APPLE_ID,
+    cik: 320193,
+    name: 'Apple Inc.',
+    listings: [{ exchange: 'XNAS', ticker: 'AAPL' }],
+    sector: 'Electronic Computers',
+    scorecardModel: 'GENERAL',
+    cyclical: false,
+    publicFloat: { amount: '2628553000000.00', currency: 'USD' },
+    publicFloatAsOf: '2024-03-29',
+    publicFloatSource: 'EDGAR',
+    sizeUnknown: false,
+    sizeBuffer: false,
+    yearsAvailable: 17,
+    status: 'ACTIVE',
+    inactiveReason: null,
+    inactiveSince: null,
+    ...overrides,
+  };
+}
+
+export const companyPage = (
+  items: CompanySummary[] = [company()],
+  page: Partial<CompanySummaryPage['page']> = {},
+): CompanySummaryPage => ({
+  items,
+  page: {
+    number: 0,
+    size: 50,
+    totalElements: items.length,
+    totalPages: items.length ? 1 : 0,
+    ...page,
+  },
 });

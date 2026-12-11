@@ -95,6 +95,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List companies in the universe
+         * @description Paginated. Defaults to active companies sorted by name. `q` matches, case-insensitively, part of the company name, a current ticker or a former ticker.
+         */
+        get: operations["listCompanies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -150,6 +170,17 @@ export interface components {
          * @enum {string}
          */
         JobRunStatus: "RUNNING" | "SUCCEEDED" | "FAILED" | "TIMED_OUT";
+        /**
+         * @description ISO 10383 market identifier code
+         * @enum {string}
+         */
+        ExchangeMic: "XNYS" | "XNAS";
+        /** @enum {string} */
+        ScorecardModel: "GENERAL" | "BANK" | "INSURANCE" | "REIT";
+        /** @enum {string} */
+        CompanyStatus: "ACTIVE" | "INACTIVE";
+        /** @enum {string} */
+        InactiveReason: "NOT_LISTED" | "BELOW_SIZE_THRESHOLD" | "NOT_A_10K_FILER" | "NO_RECENT_ANNUAL_REPORT" | "EXCLUDED_TYPE";
         UserProfile: {
             /**
              * Format: uuid
@@ -222,6 +253,11 @@ export interface components {
              * @example 12-a1b2c3d
              */
             workerVersion: string;
+            /**
+             * @description Rule file version(s) the run used; null for jobs without rule files (heartbeat)
+             * @example universe-rules@1.0.0
+             */
+            ruleSetVersion?: string | null;
         };
         JobStatus: {
             /**
@@ -299,6 +335,68 @@ export interface components {
         JobRunPage: {
             items: components["schemas"]["JobRun"][];
             page: components["schemas"]["PageMetadata"];
+        };
+        CompanySummary: {
+            /**
+             * Format: uuid
+             * @example 6b1f0c52-7d0e-4f4a-9c55-2f2a8a1d3e10
+             */
+            id: string;
+            /**
+             * Format: int32
+             * @description SEC Central Index Key
+             * @example 320193
+             */
+            cik: number;
+            /** @example Apple Inc. */
+            name: string;
+            /** @description Primary listing first */
+            listings: components["schemas"]["Security"][];
+            /** @description SEC industry description */
+            sector?: string | null;
+            /** @enum {string} */
+            scorecardModel: components["schemas"]["ScorecardModel"];
+            cyclical: boolean;
+            publicFloat?: components["schemas"]["Money"] | null;
+            /** Format: date */
+            publicFloatAsOf?: string | null;
+            /**
+             * @description Provider of the float; null when publicFloat is null
+             * @enum {string|null}
+             */
+            publicFloatSource?: "EDGAR" | null;
+            sizeUnknown: boolean;
+            /** @description Active company whose latest public float is below the admission threshold, kept by the retain rule (FR-001) */
+            sizeBuffer?: boolean;
+            /**
+             * Format: int32
+             * @description Number of distinct fiscal years with at least one annual fact; null before the first fundamentals load
+             */
+            yearsAvailable?: number | null;
+            /** @enum {string} */
+            status: components["schemas"]["CompanyStatus"];
+            inactiveReason?: components["schemas"]["InactiveReason"] | null;
+            /** Format: date */
+            inactiveSince?: string | null;
+        };
+        CompanySummaryPage: {
+            items: components["schemas"]["CompanySummary"][];
+            page: components["schemas"]["PageMetadata"];
+        };
+        Money: {
+            /**
+             * @description Exact decimal
+             * @example 2628553000000.00
+             */
+            amount: string;
+            /** @example USD */
+            currency: string;
+        };
+        Security: {
+            /** @enum {string} */
+            exchange: components["schemas"]["ExchangeMic"];
+            /** @example AAPL */
+            ticker: string;
         };
     };
     responses: {
@@ -594,6 +692,46 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listCompanies: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Name or ticker text
+                 * @example apple
+                 */
+                q?: string;
+                exchange?: components["schemas"]["ExchangeMic"];
+                scorecardModel?: components["schemas"]["ScorecardModel"];
+                cyclical?: boolean;
+                status?: components["schemas"]["CompanyStatus"];
+                sort?: "name,asc" | "name,desc" | "publicFloat,desc" | "publicFloat,asc";
+                /** @description Zero-based page index */
+                page?: number;
+                /** @description Page size */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of companies */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanySummaryPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

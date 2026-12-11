@@ -4,13 +4,15 @@ import type { Route } from 'next';
 import { redirect } from 'next/navigation';
 import { authedFetch } from '@/app/lib/api';
 import {
+  type CompanyQuery,
+  type CompanySummaryPage,
   type JobRunPage,
   type JobStatusPage,
   UnauthenticatedError,
   type UserProfile,
 } from '@/app/lib/definitions';
 
-type Page = '/home' | '/data-status';
+type Page = '/home' | '/data-status' | '/companies';
 
 /**
  * Every read is per user and never cached. A rejected or unusable token sends the user to sign in
@@ -50,5 +52,28 @@ export async function fetchJobRuns(jobId: string): Promise<JobRunPage> {
   return read<JobRunPage>(
     '/data-status',
     `/api/v1/jobs/${encodeURIComponent(jobId)}/runs?size=20`,
+  );
+}
+
+/** Page size of the Companies list. */
+export const COMPANIES_PAGE_SIZE = 50;
+
+/**
+ * One page of the universe (GET /api/v1/companies). Only the params that are set are sent, so the
+ * API's defaults (active, by name) apply otherwise.
+ */
+export async function fetchCompanies(
+  query: CompanyQuery = {},
+): Promise<CompanySummaryPage> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '') {
+      params.set(key, String(value));
+    }
+  }
+  params.set('size', String(COMPANIES_PAGE_SIZE));
+  return read<CompanySummaryPage>(
+    '/companies',
+    `/api/v1/companies?${params.toString()}`,
   );
 }
