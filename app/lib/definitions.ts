@@ -113,3 +113,18 @@ export type FactValue = Schemas['FactValue'];
 export type FactGap = Schemas['FactGap'];
 export type MetricDefinition = Schemas['MetricDefinition'];
 export type MetricPage = Schemas['MetricPage'];
+
+/** Coverage on Data status (002 US3). Generated, never hand-written. */
+export type CoverageSummary = Schemas['CoverageSummary'];
+export type FactGapCount = Schemas['FactGapCount'];
+export type CoverageCompany = Schemas['CoverageCompany'];
+export type CoverageCompanyPage = Schemas['CoverageCompanyPage'];
+export type CoverageIssue = Schemas['CoverageIssue'];
+
+/** The drill-down tabs, in display order. */
+export const COVERAGE_ISSUES: readonly CoverageIssue[] = [
+  'SHORT_HISTORY',
+  'GAPS',
+  'STALE',
+  'SIZE_UNKNOWN',
+];

@@ -74,6 +74,9 @@ export default function JobPanel({ job }: { job: JobStatus }) {
             <Fact label="Duration">{formatDuration(run.durationMs)}</Fact>
           ) : null}
           {state.showFinish ? <Counts run={run} /> : null}
+          {run.ruleSetVersion ? (
+            <Fact label="Rules">{run.ruleSetVersion}</Fact>
+          ) : null}
         </dl>
       )}
 

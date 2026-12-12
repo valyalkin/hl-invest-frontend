@@ -8,6 +8,9 @@ import {
   type CompanyDetail,
   type CompanyQuery,
   type CompanySummaryPage,
+  type CoverageCompanyPage,
+  type CoverageIssue,
+  type CoverageSummary,
   type FactTable,
   type JobRunPage,
   type JobStatusPage,
@@ -130,4 +133,28 @@ export async function fetchMetrics(
   page: Page = '/companies',
 ): Promise<MetricPage> {
   return read<MetricPage>(page, '/api/v1/metrics?size=100');
+}
+
+/** Coverage of the loaded fundamentals over active companies (GET /api/v1/coverage). */
+export async function fetchCoverage(): Promise<CoverageSummary> {
+  return read<CoverageSummary>('/data-status', '/api/v1/coverage');
+}
+
+/** Page size of a coverage drill-down list. */
+export const COVERAGE_PAGE_SIZE = 50;
+
+/** Active companies with one coverage issue, by name (GET /api/v1/coverage/companies). */
+export async function fetchCoverageCompanies(
+  issue: CoverageIssue,
+  page = 0,
+): Promise<CoverageCompanyPage> {
+  const params = new URLSearchParams({
+    issue,
+    page: String(page),
+    size: String(COVERAGE_PAGE_SIZE),
+  });
+  return read<CoverageCompanyPage>(
+    '/data-status',
+    `/api/v1/coverage/companies?${params.toString()}`,
+  );
 }

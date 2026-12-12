@@ -75,4 +75,19 @@ describe('JobPanel display rules', () => {
     expect(screen.getByText('Succeeded')).toBeInTheDocument();
     expect(screen.getByText('Stale')).toBeInTheDocument();
   });
+
+  it('shows the rules version when the run has one', () => {
+    render(
+      <JobPanel
+        job={job({ latestRun: run({ ruleSetVersion: 'fact-rules@1.0.1' }) })}
+      />,
+    );
+    expect(screen.getByText('Rules')).toBeInTheDocument();
+    expect(screen.getByText('fact-rules@1.0.1')).toBeInTheDocument();
+  });
+
+  it('shows no rules version for a job without rules', () => {
+    render(<JobPanel job={job()} />);
+    expect(screen.queryByText('Rules')).toBeNull();
+  });
 });

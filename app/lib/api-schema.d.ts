@@ -115,6 +115,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How complete and current the loaded fundamentals are */
+        get: operations["getCoverage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coverage/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active companies with a given coverage issue */
+        get: operations["listCoverageCompanies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies": {
         parameters: {
             query?: never;
@@ -238,6 +272,8 @@ export interface components {
         CompanyStatus: "ACTIVE" | "INACTIVE";
         /** @enum {string} */
         InactiveReason: "NOT_LISTED" | "BELOW_SIZE_THRESHOLD" | "NOT_A_10K_FILER" | "NO_RECENT_ANNUAL_REPORT" | "EXCLUDED_TYPE";
+        /** @enum {string} */
+        CoverageIssue: "SHORT_HISTORY" | "GAPS" | "STALE" | "SIZE_UNKNOWN";
         UserProfile: {
             /**
              * Format: uuid
@@ -413,6 +449,68 @@ export interface components {
             items: components["schemas"]["JobRun"][];
             page: components["schemas"]["PageMetadata"];
         };
+        CoverageSummary: {
+            /** @description False until the first fundamentals load; counts are then 0 and must not be shown as results */
+            loaded: boolean;
+            /** Format: int32 */
+            activeCompanies: number;
+            /**
+             * Format: int32
+             * @description Every core fact of the company's scorecard has >= 10 fiscal years
+             */
+            companiesWithTenYears: number;
+            /** Format: int32 */
+            shortHistoryCompanies?: number;
+            /** Format: int32 */
+            staleCompanies: number;
+            /** Format: int32 */
+            sizeUnknownCompanies: number;
+            /** @description Ordered by total gaps, descending */
+            gapsByFact: components["schemas"]["FactGapCount"][];
+            /** Format: date-time */
+            computedAt?: string | null;
+        };
+        FactGapCount: {
+            /** @example interest_expense */
+            factKey: string;
+            /** Format: int32 */
+            notReported: number;
+            /** Format: int32 */
+            noMappedLine: number;
+            /** Format: int32 */
+            failedCheck: number;
+        };
+        CoverageCompany: {
+            /** Format: uuid */
+            companyId: string;
+            /** @example Example Holdings Corp */
+            name: string;
+            primaryListing: components["schemas"]["Security"];
+            /** @enum {string} */
+            scorecardModel?: components["schemas"]["ScorecardModel"];
+            /**
+             * Format: int32
+             * @description Fewest fiscal years over the scorecard's core facts
+             */
+            minCoreYears: number;
+            /** Format: int32 */
+            gapCount: number;
+            /** Format: date */
+            lastFiscalYearEnd?: string | null;
+            /** Format: date */
+            lastAnnualFiledOn?: string | null;
+            stale: boolean;
+        };
+        CoverageCompanyPage: {
+            items: components["schemas"]["CoverageCompany"][];
+            page: components["schemas"]["PageMetadata"];
+        };
+        Security: {
+            /** @enum {string} */
+            exchange: components["schemas"]["ExchangeMic"];
+            /** @example AAPL */
+            ticker: string;
+        };
         CompanySummary: {
             /**
              * Format: uuid
@@ -468,12 +566,6 @@ export interface components {
             amount: string;
             /** @example USD */
             currency: string;
-        };
-        Security: {
-            /** @enum {string} */
-            exchange: components["schemas"]["ExchangeMic"];
-            /** @example AAPL */
-            ticker: string;
         };
         CompanyDetail: {
             /** Format: uuid */
@@ -1034,6 +1126,61 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getCoverage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Coverage summary over active companies */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverageSummary"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listCoverageCompanies: {
+        parameters: {
+            query: {
+                issue: components["schemas"]["CoverageIssue"];
+                /** @description Zero-based page index */
+                page?: number;
+                /** @description Page size */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page, ordered by name */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverageCompanyPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

@@ -2,6 +2,8 @@ import { http, HttpResponse, type RequestHandler } from 'msw';
 import {
   companyDetail,
   companyPage,
+  coverageCompanyPage,
+  coverageSummary,
   factTable,
   jobRunPage,
   jobStatusPage,
@@ -24,4 +26,8 @@ export const handlers: RequestHandler[] = [
     HttpResponse.json(factTable()),
   ),
   http.get(`${API}/metrics`, () => HttpResponse.json(metricPage())),
+  http.get(`${API}/coverage`, () => HttpResponse.json(coverageSummary())),
+  http.get(`${API}/coverage/companies`, () =>
+    HttpResponse.json(coverageCompanyPage()),
+  ),
 ];

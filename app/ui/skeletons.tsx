@@ -20,6 +20,32 @@ export function ProfileCardSkeleton() {
 }
 
 /** Mirrors one JobPanel and the Recent runs table. */
+/** The Coverage section: the counts card and a table. */
+export function CoverageSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="coverage-skeleton"
+      className="flex flex-col gap-6"
+    >
+      <div
+        className={`${shimmer} grid grid-cols-2 gap-4 rounded-xl border border-line bg-surface p-6 sm:grid-cols-4`}
+      >
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="h-12 rounded bg-line-soft" />
+        ))}
+      </div>
+      <div
+        className={`${shimmer} rounded-xl border border-line bg-surface p-6`}
+      >
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className="mb-3 h-5 rounded bg-line-soft last:mb-0" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function DataStatusSkeleton() {
   return (
     <div

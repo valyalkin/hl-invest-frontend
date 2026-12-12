@@ -1,5 +1,8 @@
 import type {
   CompanyDetail,
+  CoverageCompany,
+  CoverageCompanyPage,
+  CoverageSummary,
   CompanySummary,
   FactCell,
   FactTable,
@@ -379,4 +382,72 @@ export const metricPage = (
 ): MetricPage => ({
   items,
   page: { number: 0, size: 100, totalElements: items.length, totalPages: 1 },
+});
+
+export const JPM_ID = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+
+export function coverageSummary(
+  overrides: Partial<CoverageSummary> = {},
+): CoverageSummary {
+  return {
+    loaded: true,
+    activeCompanies: 1487,
+    companiesWithTenYears: 1121,
+    shortHistoryCompanies: 366,
+    staleCompanies: 9,
+    sizeUnknownCompanies: 3,
+    gapsByFact: [
+      {
+        factKey: 'net_interest_income',
+        notReported: 812,
+        noMappedLine: 140,
+        failedCheck: 0,
+      },
+      { factKey: 'revenue', notReported: 0, noMappedLine: 95, failedCheck: 2 },
+    ],
+    computedAt: '2026-12-13T04:41:07Z',
+    ...overrides,
+  };
+}
+
+export const emptyCoverage = (): CoverageSummary =>
+  coverageSummary({
+    loaded: false,
+    activeCompanies: 0,
+    companiesWithTenYears: 0,
+    shortHistoryCompanies: 0,
+    staleCompanies: 0,
+    sizeUnknownCompanies: 0,
+    gapsByFact: [],
+    computedAt: null,
+  });
+
+export function coverageCompany(
+  overrides: Partial<CoverageCompany> = {},
+): CoverageCompany {
+  return {
+    companyId: JPM_ID,
+    name: 'JPMorgan Chase & Co.',
+    primaryListing: { exchange: 'XNYS', ticker: 'JPM' },
+    scorecardModel: 'BANK',
+    minCoreYears: 7,
+    gapCount: 2,
+    lastFiscalYearEnd: '2024-12-31',
+    lastAnnualFiledOn: '2025-02-14',
+    stale: true,
+    ...overrides,
+  };
+}
+
+export const coverageCompanyPage = (
+  items: CoverageCompany[] = [coverageCompany()],
+  totalElements = items.length,
+): CoverageCompanyPage => ({
+  items,
+  page: {
+    number: 0,
+    size: 50,
+    totalElements,
+    totalPages: Math.ceil(totalElements / 50),
+  },
 });

@@ -7,6 +7,8 @@ import {
   fetchCompany,
   fetchCompanyFacts,
   fetchMetrics,
+  fetchCoverage,
+  fetchCoverageCompanies,
   fetchJobRuns,
   fetchJobStatuses,
 } from '@/app/lib/data';
@@ -16,6 +18,8 @@ import {
   HEARTBEAT_ID,
   companyDetail,
   companyPage,
+  coverageCompanyPage,
+  coverageSummary,
   factTable,
   metricPage,
   jobRunPage,
@@ -261,5 +265,41 @@ describe('fetchMetrics', () => {
     );
     await expect(fetchMetrics()).resolves.toEqual(metricPage());
     expect(seen?.url.searchParams.get('size')).toBe('100');
+  });
+});
+
+describe('fetchCoverage', () => {
+  it('reads the summary', async () => {
+    await expect(fetchCoverage()).resolves.toEqual(coverageSummary());
+  });
+
+  it('a rejected token signs in again and returns to Data status', async () => {
+    server.use(
+      http.get(
+        `${API}/coverage`,
+        () => new HttpResponse(null, { status: 401 }),
+      ),
+    );
+    await expect(fetchCoverage()).rejects.toThrow(
+      'NEXT_REDIRECT /auth/login?returnTo=/data-status',
+    );
+  });
+});
+
+describe('fetchCoverageCompanies', () => {
+  it('sends the issue, page and page size', async () => {
+    let seen: Seen | undefined;
+    server.use(
+      http.get(`${API}/coverage/companies`, ({ request }) => {
+        seen = capture(request);
+        return HttpResponse.json(coverageCompanyPage());
+      }),
+    );
+    await expect(fetchCoverageCompanies('STALE', 2)).resolves.toEqual(
+      coverageCompanyPage(),
+    );
+    expect(seen?.url.searchParams.get('issue')).toBe('STALE');
+    expect(seen?.url.searchParams.get('page')).toBe('2');
+    expect(seen?.url.searchParams.get('size')).toBe('50');
   });
 });
