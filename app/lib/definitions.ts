@@ -101,3 +101,15 @@ export type CompanyQuery = {
   sort?: CompanySort;
   page?: number;
 };
+
+/** One company's page (002 US2). Generated, never hand-written. */
+export type CompanyDetail = Schemas['CompanyDetail'];
+export type ListingDetail = Schemas['Listing'];
+export type FactTable = Schemas['FactTable'];
+export type FactPeriod = Schemas['FactPeriod'];
+export type FactRow = Schemas['FactRow'];
+export type FactCell = Schemas['FactCell'];
+export type FactValue = Schemas['FactValue'];
+export type FactGap = Schemas['FactGap'];
+export type MetricDefinition = Schemas['MetricDefinition'];
+export type MetricPage = Schemas['MetricPage'];

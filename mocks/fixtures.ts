@@ -1,5 +1,11 @@
 import type {
+  CompanyDetail,
   CompanySummary,
+  FactCell,
+  FactTable,
+  FactValue,
+  MetricDefinition,
+  MetricPage,
   CompanySummaryPage,
   JobRun,
   JobRunPage,
@@ -122,4 +128,255 @@ export const companyPage = (
     totalPages: items.length ? 1 : 0,
     ...page,
   },
+});
+
+export function companyDetail(
+  overrides: Partial<CompanyDetail> = {},
+): CompanyDetail {
+  return {
+    ...company(),
+    listingDetails: [
+      {
+        id: '0d3f1e2a-5b6c-4d7e-8f90-1a2b3c4d5e6f',
+        security: { exchange: 'XNAS', ticker: 'AAPL' },
+        currency: 'USD',
+        primary: true,
+        listedFrom: '2026-12-01',
+        delistedOn: null,
+        formerTickers: [],
+      },
+    ],
+    formerNames: ['APPLE COMPUTER INC'],
+    country: 'US',
+    reportingStandard: 'US_GAAP',
+    sicCode: 3571,
+    fiscalYearEnd: '09-27',
+    universeRulesVersion: 'universe-rules@1.0.0',
+    factRulesVersion: 'fact-rules@1.0.1',
+    firstSeenAt: '2026-12-08T02:00:00Z',
+    factsLoadedAt: '2026-12-08T04:00:00Z',
+    secFilingsUrl:
+      'https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=10-K',
+    ...overrides,
+  };
+}
+
+const FILING_2024 = {
+  accessionNumber: '0000320193-24-000123',
+  form: '10-K' as const,
+  filedOn: '2024-11-01',
+  url: 'https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/',
+};
+const FILING_2023 = {
+  accessionNumber: '0000320193-23-000106',
+  form: '10-K' as const,
+  filedOn: '2023-11-03',
+  url: 'https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/',
+};
+
+export function factValue(overrides: Partial<FactValue> = {}): FactValue {
+  return {
+    value: '391035000000',
+    unit: 'USD',
+    currency: 'USD',
+    concept: 'us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax',
+    fallback: false,
+    source: 'EDGAR',
+    derivedFrom: null,
+    changeKind: 'ORIGINAL',
+    filing: FILING_2024,
+    ...overrides,
+  };
+}
+
+export function valueCell(
+  overrides: Partial<FactCell> = {},
+  current: Partial<FactValue> = {},
+): FactCell {
+  return {
+    periodIndex: 0,
+    status: 'VALUE',
+    current: factValue(current),
+    restated: false,
+    splitAdjusted: false,
+    history: [],
+    gap: null,
+    ...overrides,
+  };
+}
+
+export { FILING_2023, FILING_2024 };
+
+/** Apple, FY2024 and FY2023: revenue, a restated net income, a split-adjusted share count, a gap. */
+export function factTable(overrides: Partial<FactTable> = {}): FactTable {
+  return {
+    companyId: APPLE_ID,
+    asOf: '2026-12-11',
+    currentView: true,
+    factRulesVersion: 'fact-rules@1.0.1',
+    periods: [
+      {
+        fiscalYear: 2024,
+        kind: 'ANNUAL',
+        periodStart: '2023-10-01',
+        periodEnd: '2024-09-28',
+      },
+      {
+        fiscalYear: 2023,
+        kind: 'ANNUAL',
+        periodStart: '2022-09-25',
+        periodEnd: '2023-09-30',
+      },
+    ],
+    rows: [
+      {
+        factKey: 'revenue',
+        primaryConcept:
+          'us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax',
+        cells: [
+          valueCell({ periodIndex: 0 }),
+          valueCell(
+            { periodIndex: 1 },
+            { value: '383285000000', filing: FILING_2023 },
+          ),
+        ],
+      },
+      {
+        factKey: 'net_income',
+        primaryConcept: 'us-gaap:NetIncomeLoss',
+        cells: [
+          valueCell(
+            {
+              periodIndex: 1,
+              restated: true,
+              history: [
+                factValue({
+                  value: '96995000000',
+                  concept: 'us-gaap:NetIncomeLoss',
+                  filing: FILING_2023,
+                }),
+              ],
+            },
+            {
+              value: '96900000000',
+              concept: 'us-gaap:NetIncomeLoss',
+              changeKind: 'RESTATEMENT',
+            },
+          ),
+        ],
+      },
+      {
+        factKey: 'diluted_shares',
+        primaryConcept:
+          'us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding',
+        cells: [
+          valueCell(
+            {
+              periodIndex: 1,
+              splitAdjusted: true,
+              history: [
+                factValue({
+                  value: '3850000000',
+                  unit: 'shares',
+                  currency: null,
+                  concept:
+                    'us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding',
+                  filing: FILING_2023,
+                }),
+              ],
+            },
+            {
+              value: '15400000000',
+              unit: 'shares',
+              currency: null,
+              concept:
+                'us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding',
+              changeKind: 'SPLIT',
+            },
+          ),
+        ],
+      },
+      {
+        factKey: 'goodwill',
+        primaryConcept: null,
+        cells: [
+          {
+            periodIndex: 0,
+            status: 'GAP',
+            current: null,
+            restated: false,
+            splitAdjusted: false,
+            history: [],
+            gap: {
+              reason: 'FAILED_CHECK',
+              checkName: 'NON_NEGATIVE',
+              rawValue: '-5',
+              rawUnit: 'USD',
+              filing: FILING_2024,
+            },
+          },
+        ],
+      },
+    ],
+    ...overrides,
+  };
+}
+
+export function metric(
+  overrides: Partial<MetricDefinition> = {},
+): MetricDefinition {
+  return {
+    key: 'revenue',
+    name: 'Revenue',
+    statementGroup: 'INCOME_STATEMENT',
+    sortOrder: 10,
+    shortMeaning: 'Money from selling goods and services.',
+    explanation: 'Total sales for the year.',
+    feeds: 'Growth, margins.',
+    scorecards: ['GENERAL', 'BANK', 'INSURANCE', 'REIT'],
+    unitKind: 'MONEY',
+    optional: false,
+    ...overrides,
+  };
+}
+
+export const METRICS: MetricDefinition[] = [
+  metric(),
+  metric({
+    key: 'net_income',
+    name: 'Net income',
+    sortOrder: 90,
+    shortMeaning: 'Profit after every cost and tax.',
+  }),
+  metric({
+    key: 'goodwill',
+    name: 'Goodwill',
+    statementGroup: 'BALANCE_SHEET',
+    sortOrder: 15,
+    optional: true,
+    shortMeaning: 'Price paid for acquisitions above their assets.',
+  }),
+  metric({
+    key: 'diluted_shares',
+    name: 'Diluted shares',
+    statementGroup: 'SHARES',
+    sortOrder: 10,
+    unitKind: 'SHARES',
+    shortMeaning: 'Average shares including options.',
+  }),
+  metric({
+    key: 'net_interest_income',
+    name: 'Net interest income',
+    statementGroup: 'FINANCIALS',
+    sortOrder: 10,
+    scorecards: ['BANK'],
+    shortMeaning: 'Interest earned minus interest paid.',
+  }),
+];
+
+export const metricPage = (
+  items: MetricDefinition[] = METRICS,
+): MetricPage => ({
+  items,
+  page: { number: 0, size: 100, totalElements: items.length, totalPages: 1 },
 });

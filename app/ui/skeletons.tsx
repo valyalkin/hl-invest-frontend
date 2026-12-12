@@ -67,3 +67,23 @@ export function CompaniesSkeleton() {
     </div>
   );
 }
+
+export function CompanySkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="company-skeleton"
+      className="flex flex-col gap-4"
+    >
+      <div className="h-8 w-72 rounded bg-line-soft" />
+      <div className="h-16 rounded bg-line-soft" />
+      <div
+        className={`${shimmer} rounded-xl border border-line bg-surface p-6`}
+      >
+        {Array.from({ length: 12 }, (_, i) => (
+          <div key={i} className="mb-3 h-5 rounded bg-line-soft last:mb-0" />
+        ))}
+      </div>
+    </div>
+  );
+}

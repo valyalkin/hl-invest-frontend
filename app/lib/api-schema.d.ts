@@ -58,6 +58,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every financial fact's plain-language definition
+         * @description The Metrics guide, ordered by statement group then `sortOrder`. Paginated like every collection; the list is under 100 entries, so the default page (100) returns all of it.
+         */
+        get: operations["listMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs": {
         parameters: {
             query?: never;
@@ -107,6 +127,43 @@ export interface paths {
          * @description Paginated. Defaults to active companies sorted by name. `q` matches, case-insensitively, part of the company name, a current ticker or a former ticker.
          */
         get: operations["listCompanies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One company's details */
+        get: operations["getCompany"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Annual financial facts with provenance, as known on a date
+         * @description Every fact value is the latest one filed on or before `asOf` (default: today), so `asOf` reproduces what was known on that date (point-in-time). Each value carries its reported line, whether it is a fallback, its filing and earlier values for the same period (`history`, oldest first). Gaps are returned only for the current view. Periods are newest first. Fact keys refer to `/api/v1/metrics`.
+         */
+        get: operations["getCompanyFacts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -220,6 +277,48 @@ export interface components {
              */
             lastSeenAt: string;
         };
+        MetricDefinition: {
+            /** @example interest_expense */
+            key: string;
+            name: string;
+            /** @enum {string} */
+            statementGroup: "INCOME_STATEMENT" | "BALANCE_SHEET" | "CASH_FLOW" | "SHARES" | "FINANCIALS" | "REIT";
+            /** Format: int32 */
+            sortOrder: number;
+            shortMeaning: string;
+            explanation: string;
+            feeds: string;
+            scorecards: components["schemas"]["ScorecardModel"][];
+            /** @enum {string} */
+            unitKind: "MONEY" | "SHARES" | "PER_SHARE";
+            optional: boolean;
+        };
+        MetricPage: {
+            items: components["schemas"]["MetricDefinition"][];
+            page: components["schemas"]["PageMetadata"];
+        };
+        PageMetadata: {
+            /**
+             * Format: int32
+             * @example 0
+             */
+            number: number;
+            /**
+             * Format: int32
+             * @example 20
+             */
+            size: number;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            totalElements: number;
+            /**
+             * Format: int32
+             * @example 1
+             */
+            totalPages: number;
+        };
         JobRun: {
             /**
              * Format: uuid
@@ -310,28 +409,6 @@ export interface components {
              */
             written: number;
         };
-        PageMetadata: {
-            /**
-             * Format: int32
-             * @example 0
-             */
-            number: number;
-            /**
-             * Format: int32
-             * @example 20
-             */
-            size: number;
-            /**
-             * Format: int64
-             * @example 1
-             */
-            totalElements: number;
-            /**
-             * Format: int32
-             * @example 1
-             */
-            totalPages: number;
-        };
         JobRunPage: {
             items: components["schemas"]["JobRun"][];
             page: components["schemas"]["PageMetadata"];
@@ -398,6 +475,181 @@ export interface components {
             /** @example AAPL */
             ticker: string;
         };
+        CompanyDetail: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int32
+             * @description SEC Central Index Key
+             * @example 320193
+             */
+            cik: number;
+            name: string;
+            /** @description Primary listing first */
+            listings: components["schemas"]["Security"][];
+            /** @description SEC industry description */
+            sector?: string | null;
+            /** @enum {string} */
+            scorecardModel: components["schemas"]["ScorecardModel"];
+            cyclical: boolean;
+            publicFloat?: components["schemas"]["Money"] | null;
+            /** Format: date */
+            publicFloatAsOf?: string | null;
+            /** @enum {string|null} */
+            publicFloatSource?: "EDGAR" | null;
+            sizeUnknown: boolean;
+            sizeBuffer?: boolean;
+            /** Format: int32 */
+            yearsAvailable?: number | null;
+            /** @enum {string} */
+            status: components["schemas"]["CompanyStatus"];
+            inactiveReason?: components["schemas"]["InactiveReason"] | null;
+            /** Format: date */
+            inactiveSince?: string | null;
+            listingDetails: components["schemas"]["Listing"][];
+            formerNames: string[];
+            /** @example US */
+            country: string;
+            /** @enum {string} */
+            reportingStandard: "US_GAAP" | "IFRS";
+            /** Format: int32 */
+            sicCode?: number | null;
+            /**
+             * @description Month-day
+             * @example 09-27
+             */
+            fiscalYearEnd?: string | null;
+            /** @example universe-rules@1.0.1 */
+            universeRulesVersion: string;
+            /** @example fact-rules@1.0.1 */
+            factRulesVersion?: string | null;
+            /** Format: date-time */
+            firstSeenAt: string;
+            /** Format: date-time */
+            factsLoadedAt?: string | null;
+            /** Format: uri */
+            secFilingsUrl?: string;
+        };
+        FormerTicker: {
+            /** @example FB */
+            ticker: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: string;
+        };
+        Listing: {
+            /** Format: uuid */
+            id: string;
+            security: components["schemas"]["Security"];
+            /** @example USD */
+            currency: string;
+            primary: boolean;
+            /** Format: date */
+            listedFrom: string;
+            /** Format: date */
+            delistedOn?: string | null;
+            formerTickers: components["schemas"]["FormerTicker"][];
+        };
+        /** @description One fact for one period. Exactly one of `current` or `gap` is set unless `status` is UNKNOWN_AS_OF. */
+        FactCell: {
+            /**
+             * Format: int32
+             * @description Index into FactTable.periods
+             */
+            periodIndex: number;
+            /** @enum {string} */
+            status: "VALUE" | "GAP" | "UNKNOWN_AS_OF";
+            current?: components["schemas"]["FactValue"] | null;
+            /** @description True when an earlier value was replaced by a restatement */
+            restated?: boolean;
+            /** @description True when an earlier value was replaced by a stock-split adjustment */
+            splitAdjusted?: boolean;
+            /** @description Earlier values for the same period, oldest first */
+            history?: components["schemas"]["FactValue"][];
+            gap?: components["schemas"]["FactGap"] | null;
+        };
+        FactPeriod: {
+            /** Format: int32 */
+            fiscalYear: number;
+            /** @enum {string} */
+            kind: "ANNUAL" | "TRANSITION";
+            /** Format: date */
+            periodStart?: string | null;
+            /** Format: date */
+            periodEnd: string;
+        };
+        FactRow: {
+            /**
+             * @description Key into /api/v1/metrics
+             * @example operating_income
+             */
+            factKey: string;
+            /** @description Most common concept among the row's current values; other cells come from a secondary line */
+            primaryConcept?: string | null;
+            cells: components["schemas"]["FactCell"][];
+        };
+        FactTable: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: date */
+            asOf: string;
+            /** @description True when asOf is today; gaps are included only then */
+            currentView: boolean;
+            factRulesVersion: string | null;
+            /** @description Newest first */
+            periods: components["schemas"]["FactPeriod"][];
+            rows: components["schemas"]["FactRow"][];
+        };
+        FactValue: {
+            /**
+             * @description Exact decimal
+             * @example 123216000000
+             */
+            value: string;
+            /**
+             * @description As reported, never converted: ISO 4217 code for money, `shares`, or `<code>/shares`
+             * @example USD
+             */
+            unit: string;
+            currency?: string | null;
+            /** @example us-gaap:OperatingIncomeLoss */
+            concept: string;
+            /** @description True when taken from the fact's documented fallback */
+            fallback: boolean;
+            /**
+             * @description Provider the value was retrieved from
+             * @enum {string}
+             */
+            source: "EDGAR";
+            /** @description Input concepts when derived from other lines of the same filing (concept derived:<key>) */
+            derivedFrom?: string[] | null;
+            /**
+             * @description ORIGINAL for the first value of a period; RESTATEMENT or SPLIT for a later one
+             * @enum {string}
+             */
+            changeKind: "ORIGINAL" | "RESTATEMENT" | "SPLIT";
+            filing: components["schemas"]["FilingRef"];
+        };
+        FilingRef: {
+            /** @example 0000200406-24-000013 */
+            accessionNumber: string;
+            /** @enum {string} */
+            form: "10-K" | "10-K/A" | "10-KT" | "10-KT/A";
+            /** Format: date */
+            filedOn: string;
+            /** Format: uri */
+            url: string;
+        };
+        FactGap: {
+            /** @enum {string} */
+            reason: "NOT_REPORTED" | "NO_MAPPED_LINE" | "FAILED_CHECK";
+            /** @example NON_NEGATIVE */
+            checkName?: string | null;
+            rawValue?: string | null;
+            rawUnit?: string | null;
+            filing?: components["schemas"]["FilingRef"] | null;
+        };
     };
     responses: {
         /** @description An invalid query parameter (for example `size` above its cap or a negative `page`) */
@@ -449,6 +701,66 @@ export interface components {
                  *         "resource": "job",
                  *         "jobId": "0b9d4e2f-6a71-4c3e-8f50-2d1e9c7b4a36"
                  *       }
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description No company with this id */
+        CompanyNotFound: {
+            headers: {
+                "X-Request-Id": components["headers"]["X-Request-Id"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "urn:problem:hl-invest:not-found",
+                 *       "title": "Not Found",
+                 *       "status": 404,
+                 *       "detail": "Company 6b1f0c52-7d0e-4f4a-9c55-2f2a8a1d3e10 was not found",
+                 *       "instance": "/api/v1/companies/6b1f0c52-7d0e-4f4a-9c55-2f2a8a1d3e10",
+                 *       "timestamp": "2026-12-10T09:15:00Z",
+                 *       "traceId": "4be0baf6ee174255",
+                 *       "details": {
+                 *         "reason": "company-not-found",
+                 *         "resource": "company",
+                 *         "companyId": "6b1f0c52-7d0e-4f4a-9c55-2f2a8a1d3e10"
+                 *       }
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description `asOf` is after today */
+        AsOfInFuture: {
+            headers: {
+                "X-Request-Id": components["headers"]["X-Request-Id"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "urn:problem:hl-invest:unprocessable-entity",
+                 *       "title": "Unprocessable Entity",
+                 *       "status": 422,
+                 *       "detail": "The request has invalid parameters",
+                 *       "instance": "/api/v1/companies/6b1f0c52-7d0e-4f4a-9c55-2f2a8a1d3e10/facts",
+                 *       "timestamp": "2026-12-10T09:15:00Z",
+                 *       "traceId": "4be0baf6ee174255",
+                 *       "details": {
+                 *         "reason": "as-of-in-future",
+                 *         "asOf": "2027-01-01",
+                 *         "today": "2026-12-10"
+                 *       },
+                 *       "errors": [
+                 *         {
+                 *           "pointer": "#/asOf",
+                 *           "field": "asOf",
+                 *           "code": "PastOrPresent",
+                 *           "message": "must be today or earlier"
+                 *         }
+                 *       ]
                  *     }
                  */
                 "application/problem+json": components["schemas"]["Problem"];
@@ -629,6 +941,36 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    listMetrics: {
+        parameters: {
+            query?: {
+                /** @description Zero-based page index */
+                page?: number;
+                /** @description Page size */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of definitions */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     listJobs: {
         parameters: {
             query?: {
@@ -732,6 +1074,69 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getCompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The company */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["CompanyNotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getCompanyFacts: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Use only filings made on or before this date (not in the future)
+                 * @example 2019-06-30
+                 */
+                asOf?: string;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The facts table */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactTable"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["CompanyNotFound"];
+            422: components["responses"]["AsOfInFuture"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

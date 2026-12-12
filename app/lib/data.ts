@@ -1,18 +1,22 @@
 import 'server-only';
 
 import type { Route } from 'next';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { authedFetch } from '@/app/lib/api';
 import {
+  ApiError,
+  type CompanyDetail,
   type CompanyQuery,
   type CompanySummaryPage,
+  type FactTable,
   type JobRunPage,
   type JobStatusPage,
+  type MetricPage,
   UnauthenticatedError,
   type UserProfile,
 } from '@/app/lib/definitions';
 
-type Page = '/home' | '/data-status' | '/companies';
+type Page = '/home' | '/data-status' | '/companies' | `/companies/${string}`;
 
 /**
  * Every read is per user and never cached. A rejected or unusable token sends the user to sign in
@@ -76,4 +80,54 @@ export async function fetchCompanies(
     '/companies',
     `/api/v1/companies?${params.toString()}`,
   );
+}
+
+/** A missing company (404) or a malformed id or date (400) is the not-found page (web-routes.md). */
+async function readOrNotFound<T>(
+  page: Page,
+  path: `/api/v1/${string}`,
+): Promise<T> {
+  try {
+    return await read<T>(page, path);
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      (error.status === 404 || error.status === 400)
+    ) {
+      notFound();
+    }
+    throw error;
+  }
+}
+
+/** One company with its listings and classification (GET /api/v1/companies/{id}). */
+export async function fetchCompany(id: string): Promise<CompanyDetail> {
+  const encoded = encodeURIComponent(id);
+  return readOrNotFound<CompanyDetail>(
+    `/companies/${encoded}`,
+    `/api/v1/companies/${encoded}`,
+  );
+}
+
+/**
+ * The company's facts table (GET /api/v1/companies/{id}/facts), as known today or, with `asOf`
+ * (YYYY-MM-DD), as known at the end of that day.
+ */
+export async function fetchCompanyFacts(
+  id: string,
+  asOf?: string,
+): Promise<FactTable> {
+  const encoded = encodeURIComponent(id);
+  const query = asOf ? `?asOf=${encodeURIComponent(asOf)}` : '';
+  return readOrNotFound<FactTable>(
+    `/companies/${encoded}`,
+    `/api/v1/companies/${encoded}/facts${query}`,
+  );
+}
+
+/** Every fact's guide entry, in guide order (GET /api/v1/metrics; fewer than 100 facts). */
+export async function fetchMetrics(
+  page: Page = '/companies',
+): Promise<MetricPage> {
+  return read<MetricPage>(page, '/api/v1/metrics?size=100');
 }

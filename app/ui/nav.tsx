@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import NavLinks from '@/app/ui/nav-links';
+import { Suspense } from 'react';
+import NavLinks, { NavList } from '@/app/ui/nav-links';
 import SignOutLink from '@/app/ui/sign-out-link';
 
 /** The signed-in header: app name, Home and Data status, and Sign out (FR-009, US4). */
@@ -17,7 +18,10 @@ export default function Nav() {
           >
             HL Invest
           </Link>
-          <NavLinks />
+          {/* The path is runtime data on a dynamic route such as /companies/[id]. */}
+          <Suspense fallback={<NavList pathname={null} />}>
+            <NavLinks />
+          </Suspense>
         </div>
         <SignOutLink />
       </nav>

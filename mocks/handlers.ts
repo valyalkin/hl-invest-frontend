@@ -1,5 +1,13 @@
 import { http, HttpResponse, type RequestHandler } from 'msw';
-import { companyPage, jobRunPage, jobStatusPage, profile } from './fixtures';
+import {
+  companyDetail,
+  companyPage,
+  factTable,
+  jobRunPage,
+  jobStatusPage,
+  metricPage,
+  profile,
+} from './fixtures';
 
 const API = 'http://api.test/api/v1';
 
@@ -9,4 +17,11 @@ export const handlers: RequestHandler[] = [
   http.get(`${API}/jobs`, () => HttpResponse.json(jobStatusPage())),
   http.get(`${API}/jobs/:jobId/runs`, () => HttpResponse.json(jobRunPage())),
   http.get(`${API}/companies`, () => HttpResponse.json(companyPage())),
+  http.get(`${API}/companies/:companyId`, () =>
+    HttpResponse.json(companyDetail()),
+  ),
+  http.get(`${API}/companies/:companyId/facts`, () =>
+    HttpResponse.json(factTable()),
+  ),
+  http.get(`${API}/metrics`, () => HttpResponse.json(metricPage())),
 ];

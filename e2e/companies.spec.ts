@@ -44,7 +44,7 @@ const SEEDS: Seed[] = [
 
 function clear() {
   sql(
-    "DELETE FROM job_runs WHERE job_name = 'universe_refresh'; TRUNCATE companies CASCADE",
+    "DELETE FROM job_runs WHERE job_name = 'universe-refresh'; TRUNCATE companies CASCADE",
   );
 }
 

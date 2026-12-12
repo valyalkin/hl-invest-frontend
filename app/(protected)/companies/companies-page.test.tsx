@@ -14,7 +14,7 @@ import Companies from '@/app/ui/companies/companies';
 const universe = (lastSuccess: boolean) =>
   jobStatusPage([
     job({
-      name: 'universe_refresh',
+      name: 'universe-refresh',
       displayName: 'Universe refresh',
       lastSuccessfulRun: lastSuccess ? job().lastSuccessfulRun : null,
     }),

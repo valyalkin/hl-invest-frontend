@@ -11,7 +11,7 @@ import CompaniesTable from '@/app/ui/companies/companies-table';
 import CompanyFilters from '@/app/ui/companies/company-filters';
 
 /** The worker job that builds the universe (002 contracts/worker-cli.md). */
-const UNIVERSE_JOB = 'universe_refresh';
+const UNIVERSE_JOB = 'universe-refresh';
 
 const pageLink =
   'rounded-md border border-line px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-line-soft focus-visible:outline-2 focus-visible:outline-brand';
