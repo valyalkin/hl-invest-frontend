@@ -29,7 +29,17 @@ describe('Nav', () => {
       within(nav)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['HL Invest', 'Home', 'Companies', 'Data status', 'Sign out']);
+    ).toEqual([
+      'HL Invest',
+      'Home',
+      'Companies',
+      'Data status',
+      'Metrics guide',
+      'Sign out',
+    ]);
+    expect(
+      within(nav).getByRole('link', { name: 'Metrics guide' }),
+    ).toHaveAttribute('href', '/metrics');
     expect(within(nav).getByRole('link', { name: 'Sign out' })).toHaveAttribute(
       'href',
       '/auth/logout',
@@ -39,6 +49,7 @@ describe('Nav', () => {
   it.each([
     ['/home', 'Home', 'Data status'],
     ['/data-status', 'Data status', 'Home'],
+    ['/metrics', 'Metrics guide', 'Companies'],
     ['/companies/6b1f0c52-7d0e-4f4a-9c55-2f2a8a1d3e10', 'Companies', 'Home'],
   ])('on %s marks %s as the current page', (path, current, other) => {
     usePathname.mockReturnValue(path);

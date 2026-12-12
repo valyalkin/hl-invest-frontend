@@ -12,6 +12,7 @@ const { fetchCompany, fetchCompanyFacts, fetchMetrics } = vi.hoisted(() => ({
   fetchCompanyFacts: vi.fn(),
   fetchMetrics: vi.fn(),
 }));
+vi.mock('next/server', () => ({ connection: vi.fn(async () => undefined) }));
 vi.mock('@/app/lib/data', () => ({
   fetchCompany,
   fetchCompanyFacts,

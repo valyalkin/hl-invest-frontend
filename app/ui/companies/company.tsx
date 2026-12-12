@@ -1,3 +1,4 @@
+import { connection } from 'next/server';
 import { fetchCompany, fetchCompanyFacts, fetchMetrics } from '@/app/lib/data';
 import AsOfPicker from '@/app/ui/companies/as-of-picker';
 import CompanyHeader from '@/app/ui/companies/company-header';
@@ -32,6 +33,8 @@ export default async function Company({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [{ companyId }, query] = await Promise.all([params, searchParams]);
+  // Today's date makes the render per request; say so before reading the clock.
+  await connection();
   const today = todayUtc();
   const asOf = parseAsOf(query.asOf, today);
   const showAll = query.showAll === '1';

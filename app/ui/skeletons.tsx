@@ -20,6 +20,28 @@ export function ProfileCardSkeleton() {
 }
 
 /** Mirrors one JobPanel and the Recent runs table. */
+/** The Metrics guide: a few entry cards. */
+export function MetricsGuideSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="metrics-guide-skeleton"
+      className="flex flex-col gap-4"
+    >
+      {Array.from({ length: 4 }, (_, i) => (
+        <div
+          key={i}
+          className={`${shimmer} rounded-xl border border-line bg-surface p-5`}
+        >
+          <div className="h-5 w-48 rounded bg-line-soft" />
+          <div className="mt-3 h-4 rounded bg-line-soft" />
+          <div className="mt-2 h-4 w-2/3 rounded bg-line-soft" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** The Coverage section: the counts card and a table. */
 export function CoverageSkeleton() {
   return (

@@ -33,7 +33,7 @@ describe('FactsTable', () => {
       within(body).getByRole('columnheader').textContent,
       ...within(body)
         .getAllByRole('rowheader')
-        .map((header) => header.textContent),
+        .map((header) => within(header).getByRole('link').textContent),
     ]);
     expect(headers).toEqual([
       'Income statement',
@@ -61,6 +61,18 @@ describe('FactsTable', () => {
     expect(
       screen.getByRole('link', { name: 'Hide facts that do not apply' }),
     ).toHaveAttribute('href', `/companies/${APPLE_ID}`);
+  });
+
+  it('every fact row links to its guide entry and carries its meaning (SC-010)', () => {
+    show(true);
+    const table = screen.getByRole('table', { name: 'Annual facts' });
+    const headers = within(table).getAllByRole('rowheader');
+    expect(headers).toHaveLength(METRICS.length);
+    for (const metric of METRICS) {
+      const link = within(table).getByRole('link', { name: metric.name });
+      expect(link).toHaveAttribute('href', `/metrics#${metric.key}`);
+      expect(link).toHaveAccessibleDescription(metric.shortMeaning);
+    }
   });
 
   it('says so when nothing is loaded', () => {

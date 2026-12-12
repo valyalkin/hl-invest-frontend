@@ -19,7 +19,8 @@ import {
   type UserProfile,
 } from '@/app/lib/definitions';
 
-type Page = '/home' | '/data-status' | '/companies' | `/companies/${string}`;
+type Page =
+  '/home' | '/data-status' | '/companies' | `/companies/${string}` | '/metrics';
 
 /**
  * Every read is per user and never cached. A rejected or unusable token sends the user to sign in

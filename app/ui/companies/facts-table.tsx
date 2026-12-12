@@ -8,15 +8,9 @@ import type {
   ScorecardModel,
 } from '@/app/lib/definitions';
 import FactCell from '@/app/ui/companies/fact-cell';
+import FactNameTooltip from '@/app/ui/companies/fact-name-tooltip';
+import { GROUPS } from '@/app/ui/metrics/groups';
 
-const GROUPS: Record<MetricDefinition['statementGroup'], string> = {
-  INCOME_STATEMENT: 'Income statement',
-  BALANCE_SHEET: 'Balance sheet',
-  CASH_FLOW: 'Cash flow',
-  SHARES: 'Shares',
-  FINANCIALS: 'Bank-specific',
-  REIT: 'REIT-specific',
-};
 const MONTHS = [
   'Jan',
   'Feb',
@@ -156,7 +150,7 @@ export default function FactsTable({
                         scope="row"
                         className="sticky left-0 z-10 bg-surface px-3 py-2 text-left font-medium whitespace-nowrap"
                       >
-                        {metric.name}
+                        <FactNameTooltip metric={metric} />
                       </th>
                       {periods.map(({ period, index }) => (
                         <td
