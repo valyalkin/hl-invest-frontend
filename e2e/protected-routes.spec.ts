@@ -5,6 +5,8 @@ test.describe('US2: protected pages need a session (SC-003)', () => {
   for (const [path, returnTo] of [
     ['/home?x=1', '%2Fhome%3Fx%3D1'],
     ['/data-status', '%2Fdata-status'],
+    ['/companies', '%2Fcompanies'],
+    ['/metrics', '%2Fmetrics'],
   ] as const) {
     test(`signed out, ${path} answers 302 to login with no content`, async ({
       request,
