@@ -73,3 +73,58 @@ export type JobRun = Schemas['JobRun'];
 export type JobRunPage = Schemas['JobRunPage'];
 export type JobRunStatus = Schemas['JobRunStatus'];
 export type RunCounts = Schemas['RunCounts'];
+
+/** The US company universe (002 contracts/openapi.yaml). Generated, never hand-written. */
+export type CompanySummary = Schemas['CompanySummary'];
+export type CompanySummaryPage = Schemas['CompanySummaryPage'];
+export type ExchangeMic = Schemas['ExchangeMic'];
+export type ScorecardModel = Schemas['ScorecardModel'];
+export type CompanyStatus = Schemas['CompanyStatus'];
+export type InactiveReason = Schemas['InactiveReason'];
+export type Money = Schemas['Money'];
+
+export const COMPANY_SORTS = [
+  'name,asc',
+  'name,desc',
+  'publicFloat,desc',
+  'publicFloat,asc',
+] as const;
+export type CompanySort = (typeof COMPANY_SORTS)[number];
+
+/** The Companies list's URL search params, as the API takes them (`listCompanies`). */
+export type CompanyQuery = {
+  q?: string;
+  exchange?: ExchangeMic;
+  scorecardModel?: ScorecardModel;
+  cyclical?: boolean;
+  status?: CompanyStatus;
+  sort?: CompanySort;
+  page?: number;
+};
+
+/** One company's page (002 US2). Generated, never hand-written. */
+export type CompanyDetail = Schemas['CompanyDetail'];
+export type ListingDetail = Schemas['Listing'];
+export type FactTable = Schemas['FactTable'];
+export type FactPeriod = Schemas['FactPeriod'];
+export type FactRow = Schemas['FactRow'];
+export type FactCell = Schemas['FactCell'];
+export type FactValue = Schemas['FactValue'];
+export type FactGap = Schemas['FactGap'];
+export type MetricDefinition = Schemas['MetricDefinition'];
+export type MetricPage = Schemas['MetricPage'];
+
+/** Coverage on Data status (002 US3). Generated, never hand-written. */
+export type CoverageSummary = Schemas['CoverageSummary'];
+export type FactGapCount = Schemas['FactGapCount'];
+export type CoverageCompany = Schemas['CoverageCompany'];
+export type CoverageCompanyPage = Schemas['CoverageCompanyPage'];
+export type CoverageIssue = Schemas['CoverageIssue'];
+
+/** The drill-down tabs, in display order. */
+export const COVERAGE_ISSUES: readonly CoverageIssue[] = [
+  'SHORT_HISTORY',
+  'GAPS',
+  'STALE',
+  'SIZE_UNKNOWN',
+];

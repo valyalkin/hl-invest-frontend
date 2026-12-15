@@ -1,16 +1,26 @@
 import 'server-only';
 
 import type { Route } from 'next';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { authedFetch } from '@/app/lib/api';
 import {
+  ApiError,
+  type CompanyDetail,
+  type CompanyQuery,
+  type CompanySummaryPage,
+  type CoverageCompanyPage,
+  type CoverageIssue,
+  type CoverageSummary,
+  type FactTable,
   type JobRunPage,
   type JobStatusPage,
+  type MetricPage,
   UnauthenticatedError,
   type UserProfile,
 } from '@/app/lib/definitions';
 
-type Page = '/home' | '/data-status';
+type Page =
+  '/home' | '/data-status' | '/companies' | `/companies/${string}` | '/metrics';
 
 /**
  * Every read is per user and never cached. A rejected or unusable token sends the user to sign in
@@ -50,5 +60,102 @@ export async function fetchJobRuns(jobId: string): Promise<JobRunPage> {
   return read<JobRunPage>(
     '/data-status',
     `/api/v1/jobs/${encodeURIComponent(jobId)}/runs?size=20`,
+  );
+}
+
+/** Page size of the Companies list. */
+export const COMPANIES_PAGE_SIZE = 50;
+
+/**
+ * One page of the universe (GET /api/v1/companies). Only the params that are set are sent, so the
+ * API's defaults (active, by name) apply otherwise.
+ */
+export async function fetchCompanies(
+  query: CompanyQuery = {},
+): Promise<CompanySummaryPage> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '') {
+      params.set(key, String(value));
+    }
+  }
+  params.set('size', String(COMPANIES_PAGE_SIZE));
+  return read<CompanySummaryPage>(
+    '/companies',
+    `/api/v1/companies?${params.toString()}`,
+  );
+}
+
+/** A missing company (404) or a malformed id or date (400) is the not-found page (web-routes.md). */
+async function readOrNotFound<T>(
+  page: Page,
+  path: `/api/v1/${string}`,
+): Promise<T> {
+  try {
+    return await read<T>(page, path);
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      (error.status === 404 || error.status === 400)
+    ) {
+      notFound();
+    }
+    throw error;
+  }
+}
+
+/** One company with its listings and classification (GET /api/v1/companies/{id}). */
+export async function fetchCompany(id: string): Promise<CompanyDetail> {
+  const encoded = encodeURIComponent(id);
+  return readOrNotFound<CompanyDetail>(
+    `/companies/${encoded}`,
+    `/api/v1/companies/${encoded}`,
+  );
+}
+
+/**
+ * The company's facts table (GET /api/v1/companies/{id}/facts), as known today or, with `asOf`
+ * (YYYY-MM-DD), as known at the end of that day.
+ */
+export async function fetchCompanyFacts(
+  id: string,
+  asOf?: string,
+): Promise<FactTable> {
+  const encoded = encodeURIComponent(id);
+  const query = asOf ? `?asOf=${encodeURIComponent(asOf)}` : '';
+  return readOrNotFound<FactTable>(
+    `/companies/${encoded}`,
+    `/api/v1/companies/${encoded}/facts${query}`,
+  );
+}
+
+/** Every fact's guide entry, in guide order (GET /api/v1/metrics; fewer than 100 facts). */
+export async function fetchMetrics(
+  page: Page = '/companies',
+): Promise<MetricPage> {
+  return read<MetricPage>(page, '/api/v1/metrics?size=100');
+}
+
+/** Coverage of the loaded fundamentals over active companies (GET /api/v1/coverage). */
+export async function fetchCoverage(): Promise<CoverageSummary> {
+  return read<CoverageSummary>('/data-status', '/api/v1/coverage');
+}
+
+/** Page size of a coverage drill-down list. */
+export const COVERAGE_PAGE_SIZE = 50;
+
+/** Active companies with one coverage issue, by name (GET /api/v1/coverage/companies). */
+export async function fetchCoverageCompanies(
+  issue: CoverageIssue,
+  page = 0,
+): Promise<CoverageCompanyPage> {
+  const params = new URLSearchParams({
+    issue,
+    page: String(page),
+    size: String(COVERAGE_PAGE_SIZE),
+  });
+  return read<CoverageCompanyPage>(
+    '/data-status',
+    `/api/v1/coverage/companies?${params.toString()}`,
   );
 }

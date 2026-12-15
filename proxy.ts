@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { auth0 } from '@/app/lib/auth0';
 
 /** Segments that need a session (contracts/web-routes.md "Gating rules"). */
-export const PROTECTED_PREFIXES = ['/home', '/data-status'];
+export const PROTECTED_PREFIXES = ['/home', '/companies', '/data-status'];
 
 /** SDK routes that would expose the profile or a token to browser JavaScript (FR-014). */
 const REFUSED_AUTH_ROUTES = ['/auth/profile', '/auth/access-token'];

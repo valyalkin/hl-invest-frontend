@@ -32,3 +32,12 @@
     transform: translateX(100%);
   }
 }
+
+/* A gap in the facts table: hatched, so it never reads as a value (002 web-routes.md). */
+@utility bg-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-line-soft) 0 4px,
+    transparent 4px 8px
+  );
+}

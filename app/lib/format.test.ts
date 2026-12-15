@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   currencyLabel,
   durationHours,
+  formatCompact,
+  formatDate,
   formatDuration,
+  formatMoneyCompact,
+  inactiveReasonLabel,
+  scorecardLabel,
   greeting,
   initials,
   jobDisplayState,
@@ -155,5 +160,43 @@ describe('jobDisplayState (contracts/web-routes.md "Data status: display rules")
       badge: 'Succeeded',
       stale: true,
     });
+  });
+});
+
+describe('formatCompact and formatMoneyCompact', () => {
+  it.each([
+    ['391035000000', '391.0 B'],
+    ['2628553000000.00', '2.6 T'],
+    ['1500000000', '1.5 B'],
+    ['-2500000', '-2.5 M'],
+    ['999', '999'],
+    ['not a number', 'not a number'],
+  ])('%s → %s', (amount, expected) => {
+    expect(formatCompact(amount)).toBe(expected);
+  });
+
+  it('prefixes US dollars and suffixes other currencies', () => {
+    expect(formatMoneyCompact({ amount: '2000000000', currency: 'USD' })).toBe(
+      'US$2.0 B',
+    );
+    expect(formatMoneyCompact({ amount: '2000000000', currency: 'EUR' })).toBe(
+      '2.0 B EUR',
+    );
+  });
+});
+
+describe('company labels', () => {
+  it('names every scorecard and inactive reason', () => {
+    expect(scorecardLabel('INSURANCE')).toBe('Insurance');
+    expect(scorecardLabel('REIT')).toBe('REIT');
+    expect(inactiveReasonLabel('BELOW_SIZE_THRESHOLD')).toBe(
+      'Below size threshold',
+    );
+    expect(inactiveReasonLabel('EXCLUDED_TYPE')).toBe('Excluded company type');
+  });
+
+  it('reads a date as a calendar day', () => {
+    expect(formatDate('2024-06-28')).toBe('28 Jun 2024');
+    expect(formatDate('garbage')).toBe('garbage');
   });
 });
