@@ -20,6 +20,8 @@ describe('proxy', () => {
   it.each([
     ['/home?x=1', '%2Fhome%3Fx%3D1'],
     ['/data-status', '%2Fdata-status'],
+    ['/companies/abc', '%2Fcompanies%2Fabc'],
+    ['/metrics#operating_income', '%2Fmetrics'],
   ])(
     'redirects a signed-out %s to login with returnTo and no body',
     async (path, returnTo) => {
@@ -80,5 +82,6 @@ describe('proxy', () => {
     expect(matcher.test('/_next/static/chunk.js')).toBe(false);
     expect(matcher.test('/home')).toBe(true);
     expect(matcher.test('/data-status')).toBe(true);
+    expect(matcher.test('/metrics')).toBe(true);
   });
 });
