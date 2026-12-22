@@ -7,7 +7,9 @@ import {
   factTable,
   jobRunPage,
   jobStatusPage,
+  marketMeasures,
   metricPage,
+  priceSeries,
   profile,
 } from './fixtures';
 
@@ -24,6 +26,12 @@ export const handlers: RequestHandler[] = [
   ),
   http.get(`${API}/companies/:companyId/facts`, () =>
     HttpResponse.json(factTable()),
+  ),
+  http.get(`${API}/companies/:companyId/market-measures`, () =>
+    HttpResponse.json(marketMeasures()),
+  ),
+  http.get(`${API}/listings/:listingId/prices`, () =>
+    HttpResponse.json(priceSeries()),
   ),
   http.get(`${API}/metrics`, () => HttpResponse.json(metricPage())),
   http.get(`${API}/coverage`, () => HttpResponse.json(coverageSummary())),

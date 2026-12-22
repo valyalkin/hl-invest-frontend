@@ -51,3 +51,36 @@ describe('CompanyFilters', () => {
     expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument();
   });
 });
+
+describe('CompanyFilters sorts (003 US1)', () => {
+  it('offers drawdown, market cap and EV sorts, and the default is still name', () => {
+    render(<CompanyFilters query={{}} />);
+    const sort = screen.getByLabelText('Sort');
+    expect(sort).toHaveValue('name,asc');
+    const options = within(sort)
+      .getAllByRole('option')
+      .map((option) => option.getAttribute('value'));
+    expect(options).toEqual([
+      'name,asc',
+      'name,desc',
+      'publicFloat,desc',
+      'publicFloat,asc',
+      'drawdown,asc',
+      'drawdown,desc',
+      'marketCap,desc',
+      'marketCap,asc',
+      'enterpriseValue,desc',
+      'enterpriseValue,asc',
+    ]);
+    expect(
+      within(sort).getByRole('option', {
+        name: 'Drawdown (largest fall first)',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps a market sort from the URL', () => {
+    render(<CompanyFilters query={{ sort: 'drawdown,asc' }} />);
+    expect(screen.getByLabelText('Sort')).toHaveValue('drawdown,asc');
+  });
+});

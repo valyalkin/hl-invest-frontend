@@ -6,6 +6,7 @@ import { authedFetch } from '@/app/lib/api';
 import {
   ApiError,
   type CompanyDetail,
+  type CompanyMarketMeasures,
   type CompanyQuery,
   type CompanySummaryPage,
   type CoverageCompanyPage,
@@ -15,6 +16,9 @@ import {
   type JobRunPage,
   type JobStatusPage,
   type MetricPage,
+  type PriceBasis,
+  type PriceRange,
+  type PriceSeries,
   UnauthenticatedError,
   type UserProfile,
 } from '@/app/lib/definitions';
@@ -126,6 +130,44 @@ export async function fetchCompanyFacts(
   return readOrNotFound<FactTable>(
     `/companies/${encoded}`,
     `/api/v1/companies/${encoded}/facts${query}`,
+  );
+}
+
+/**
+ * The company's stored market measures (GET /api/v1/companies/{id}/market-measures): today's, or
+ * with `asOf` those of the latest trading day on or before it (003 FR-007a).
+ */
+export async function fetchCompanyMarketMeasures(
+  id: string,
+  asOf?: string,
+): Promise<CompanyMarketMeasures> {
+  const encoded = encodeURIComponent(id);
+  const query = asOf ? `?asOf=${encodeURIComponent(asOf)}` : '';
+  return readOrNotFound<CompanyMarketMeasures>(
+    `/companies/${encoded}`,
+    `/api/v1/companies/${encoded}/market-measures${query}`,
+  );
+}
+
+/**
+ * One listing's daily closes for the chart (GET /api/v1/listings/{id}/prices). `page` is the
+ * company page the chart is on, for the sign-in round trip. Failures propagate: the price section
+ * shows "Market data unavailable" instead of failing the page.
+ */
+export async function fetchListingPrices(
+  page: `/companies/${string}`,
+  listingId: string,
+  range: PriceRange,
+  basis: PriceBasis,
+  asOf?: string,
+): Promise<PriceSeries> {
+  const params = new URLSearchParams({ range, basis });
+  if (asOf) {
+    params.set('asOf', asOf);
+  }
+  return read<PriceSeries>(
+    page,
+    `/api/v1/listings/${encodeURIComponent(listingId)}/prices?${params.toString()}`,
   );
 }
 

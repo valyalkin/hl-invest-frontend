@@ -88,6 +88,12 @@ export const COMPANY_SORTS = [
   'name,desc',
   'publicFloat,desc',
   'publicFloat,asc',
+  'drawdown,asc',
+  'drawdown,desc',
+  'marketCap,desc',
+  'marketCap,asc',
+  'enterpriseValue,desc',
+  'enterpriseValue,asc',
 ] as const;
 export type CompanySort = (typeof COMPANY_SORTS)[number];
 
@@ -113,6 +119,20 @@ export type FactValue = Schemas['FactValue'];
 export type FactGap = Schemas['FactGap'];
 export type MetricDefinition = Schemas['MetricDefinition'];
 export type MetricPage = Schemas['MetricPage'];
+
+/** Prices and market measures (003 US1). Generated, never hand-written. */
+export type MarketSnapshot = Schemas['MarketSnapshot'];
+export type EnterpriseValue = Schemas['EnterpriseValue'];
+export type ListingMeasures = Schemas['ListingMeasures'];
+export type CompanyMarketMeasures = Schemas['CompanyMarketMeasures'];
+export type PriceSeries = Schemas['PriceSeries'];
+export type PricePoint = Schemas['PricePoint'];
+export type SplitEvent = Schemas['SplitEvent'];
+
+export const PRICE_RANGES = ['1Y', '5Y', '10Y', 'MAX'] as const;
+export type PriceRange = (typeof PRICE_RANGES)[number];
+export const PRICE_BASES = ['ADJUSTED', 'AS_TRADED'] as const;
+export type PriceBasis = (typeof PRICE_BASES)[number];
 
 /** Coverage on Data status (002 US3). Generated, never hand-written. */
 export type CoverageSummary = Schemas['CoverageSummary'];

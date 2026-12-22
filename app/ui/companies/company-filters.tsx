@@ -10,6 +10,12 @@ const SORTS = [
   ['name,desc', 'Name (Z–A)'],
   ['publicFloat,desc', 'Public float (largest first)'],
   ['publicFloat,asc', 'Public float (smallest first)'],
+  ['drawdown,asc', 'Drawdown (largest fall first)'],
+  ['drawdown,desc', 'Drawdown (smallest fall first)'],
+  ['marketCap,desc', 'Market cap (largest first)'],
+  ['marketCap,asc', 'Market cap (smallest first)'],
+  ['enterpriseValue,desc', 'Enterprise value (largest first)'],
+  ['enterpriseValue,asc', 'Enterprise value (smallest first)'],
 ] as const;
 
 const field = 'flex flex-col gap-1 text-sm font-medium text-ink-2';

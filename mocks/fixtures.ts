@@ -1,5 +1,9 @@
 import type {
   CompanyDetail,
+  CompanyMarketMeasures,
+  EnterpriseValue,
+  MarketSnapshot,
+  PriceSeries,
   CoverageCompany,
   CoverageCompanyPage,
   CoverageSummary,
@@ -40,6 +44,8 @@ export function run(overrides: Partial<JobRun> = {}): JobRun {
     counts: { fetched: 0, rejected: 0, written: 0 },
     failureReason: null,
     workerVersion: '12-a1b2c3d',
+    outcomeDetail: null,
+    providerCalls: null,
     ...overrides,
   };
 }
@@ -451,3 +457,106 @@ export const coverageCompanyPage = (
     totalPages: Math.ceil(totalElements / 50),
   },
 });
+
+/** Apple's primary listing, as in companyDetail(). */
+export const AAPL_LISTING_ID = '0d3f1e2a-5b6c-4d7e-8f90-1a2b3c4d5e6f';
+
+export function enterpriseValue(
+  overrides: Partial<EnterpriseValue> = {},
+): EnterpriseValue {
+  return {
+    status: 'VALUE',
+    value: { amount: '3125600000000.00', currency: 'USD' },
+    reason: null,
+    totalDebt: { amount: '96700000000.00', currency: 'USD' },
+    cash: { amount: '29900000000.00', currency: 'USD' },
+    debtFiscalYear: 2024,
+    cashFiscalYear: 2024,
+    note: 'Excludes operating leases, preferred equity and minority interests',
+    ...overrides,
+  };
+}
+
+/** The Companies list's `market` (company_market_latest). */
+export function marketSnapshot(
+  overrides: Partial<MarketSnapshot> = {},
+): MarketSnapshot {
+  return {
+    tradeDate: '2026-12-21',
+    close: { amount: '210.540000', currency: 'USD' },
+    drawdown: '-0.321456',
+    high52w: { amount: '310.270000', currency: 'USD' },
+    high52wDate: '2026-02-10',
+    highWindow: 'FULL',
+    marketCap: { amount: '3058800000000.00', currency: 'USD' },
+    marketCapPartial: false,
+    enterpriseValue: enterpriseValue(),
+    adtv: { amount: '11200000000.00', currency: 'USD' },
+    stale: false,
+    source: 'EODHD',
+    retrievedAt: '2026-12-22T01:42:10Z',
+    rulesVersion: 'market-rules@1.0.0',
+    ...overrides,
+  };
+}
+
+/** GET /companies/{id}/market-measures for Apple today. */
+export function marketMeasures(
+  overrides: Partial<CompanyMarketMeasures> = {},
+): CompanyMarketMeasures {
+  return {
+    companyId: APPLE_ID,
+    asOf: '2026-12-22',
+    tradeDate: '2026-12-21',
+    listings: [
+      {
+        listingId: AAPL_LISTING_ID,
+        security: { exchange: 'XNAS', ticker: 'AAPL' },
+        primary: true,
+        tradeDate: '2026-12-21',
+        close: { amount: '210.540000', currency: 'USD' },
+        drawdown: '-0.321456',
+        high52w: { amount: '310.270000', currency: 'USD' },
+        high52wDate: '2026-02-10',
+        highWindow: 'FULL',
+        adtv: { amount: '11200000000.00', currency: 'USD' },
+        rulesVersion: 'market-rules@1.0.0',
+      },
+    ],
+    marketCap: { amount: '3058800000000.00', currency: 'USD' },
+    marketCapPartial: false,
+    missingClasses: [],
+    sharesAsOf: '2024-10-18',
+    enterpriseValue: enterpriseValue(),
+    stale: false,
+    rulesVersion: 'market-rules@1.0.0',
+    note: null,
+    ...overrides,
+  };
+}
+
+/** GET /listings/{id}/prices: Apple around its 2020-08-31 4:1 split, adjusted. */
+export function priceSeries(overrides: Partial<PriceSeries> = {}): PriceSeries {
+  return {
+    listingId: AAPL_LISTING_ID,
+    security: { exchange: 'XNAS', ticker: 'AAPL' },
+    currency: 'USD',
+    basis: 'ADJUSTED',
+    basisDate: '2020-12-31',
+    range: '1Y',
+    points: [
+      { date: '2020-08-27', close: '125.010000' },
+      { date: '2020-08-28', close: '124.807500' },
+      { date: '2020-08-31', close: '129.040000' },
+      { date: '2020-12-28', close: '136.690000' },
+      { date: '2020-12-31', close: '132.690000' },
+    ],
+    splits: [{ effectiveDate: '2020-08-31', ratio: '4:1' }],
+    high52w: '136.690000',
+    high52wDate: '2020-12-28',
+    excludedBars: 0,
+    source: 'EODHD',
+    retrievedAt: '2026-12-22T01:42:10Z',
+    ...overrides,
+  };
+}
