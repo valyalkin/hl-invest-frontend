@@ -20,6 +20,8 @@ import {
   type PriceRange,
   type PriceSeries,
   UnauthenticatedError,
+  type UniverseChangeKind,
+  type UniverseChangePage,
   type UserProfile,
 } from '@/app/lib/definitions';
 
@@ -199,5 +201,29 @@ export async function fetchCoverageCompanies(
   return read<CoverageCompanyPage>(
     '/data-status',
     `/api/v1/coverage/companies?${params.toString()}`,
+  );
+}
+
+/** Page size of the universe review list. */
+export const UNIVERSE_CHANGES_PAGE_SIZE = 100;
+
+/**
+ * The latest universe run's review list, optionally one kind (GET /api/v1/universe-changes,
+ * 003 FR-014). Named like the other `fetch…` reads.
+ */
+export async function fetchUniverseChanges(
+  kind?: UniverseChangeKind,
+  page = 0,
+): Promise<UniverseChangePage> {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(UNIVERSE_CHANGES_PAGE_SIZE),
+  });
+  if (kind) {
+    params.set('kind', kind);
+  }
+  return read<UniverseChangePage>(
+    '/data-status',
+    `/api/v1/universe-changes?${params.toString()}`,
   );
 }

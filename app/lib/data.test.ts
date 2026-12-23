@@ -13,6 +13,7 @@ import {
   fetchCoverageCompanies,
   fetchJobRuns,
   fetchJobStatuses,
+  fetchUniverseChanges,
 } from '@/app/lib/data';
 import { ApiError, ApiUnavailableError } from '@/app/lib/definitions';
 import {
@@ -30,6 +31,7 @@ import {
   marketMeasures,
   priceSeries,
   profile,
+  universeChangePage,
 } from '@/mocks/fixtures';
 
 const { getAccessToken, redirect, notFound } = vi.hoisted(() => ({
@@ -395,5 +397,23 @@ describe('fetchListingPrices', () => {
         'ADJUSTED',
       ),
     ).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe('fetchUniverseChanges', () => {
+  it('sends the page size, and the kind when given', async () => {
+    const seen: Seen[] = [];
+    server.use(
+      http.get(`${API}/universe-changes`, ({ request }) => {
+        seen.push(capture(request));
+        return HttpResponse.json(universeChangePage());
+      }),
+    );
+    await expect(fetchUniverseChanges()).resolves.toEqual(universeChangePage());
+    await fetchUniverseChanges('NOT_ADMITTED', 1);
+    expect(seen[0]?.url.searchParams.get('kind')).toBeNull();
+    expect(seen[0]?.url.searchParams.get('size')).toBe('100');
+    expect(seen[1]?.url.searchParams.get('kind')).toBe('NOT_ADMITTED');
+    expect(seen[1]?.url.searchParams.get('page')).toBe('1');
   });
 });

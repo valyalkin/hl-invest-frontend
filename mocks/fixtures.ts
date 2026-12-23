@@ -18,6 +18,8 @@ import type {
   JobRunPage,
   JobStatus,
   JobStatusPage,
+  UniverseChange,
+  UniverseChangePage,
   UserProfile,
 } from '@/app/lib/definitions';
 
@@ -560,3 +562,90 @@ export function priceSeries(overrides: Partial<PriceSeries> = {}): PriceSeries {
     ...overrides,
   };
 }
+
+/** Alphabet's two listed classes (003 US2): GOOGL primary by trading, GOOG still loading. */
+export const GOOGL_LISTING_ID = '1e2f3a4b-5c6d-4e7f-8091-a2b3c4d5e6f7';
+export const GOOG_LISTING_ID = '2f3a4b5c-6d7e-4f80-91a2-b3c4d5e6f708';
+
+const ALPHABET_SWITCH = {
+  changedOn: '2026-12-14',
+  previousSecurity: { exchange: 'XNAS' as const, ticker: 'GOOG' },
+  newSecurity: { exchange: 'XNAS' as const, ticker: 'GOOGL' },
+  previousAdtv: { amount: '2800000000.00', currency: 'USD' },
+  newAdtv: { amount: '3100000000.00', currency: 'USD' },
+};
+
+export function alphabetListings(): CompanyDetail['listingDetails'] {
+  return [
+    {
+      id: GOOGL_LISTING_ID,
+      security: { exchange: 'XNAS', ticker: 'GOOGL' },
+      currency: 'USD',
+      primary: true,
+      listedFrom: '2007-01-03',
+      delistedOn: null,
+      formerTickers: [],
+      securityType: 'COMMON_STOCK',
+      shareClass: 'Class A',
+      latestClose: { amount: '172.500000', currency: 'USD' },
+      latestCloseDate: '2026-12-18',
+      adtv: { amount: '3100000000.00', currency: 'USD' },
+      adtvAsOf: '2026-12-18',
+      adtvRulesVersion: 'market-rules@1.0.0',
+      primaryReason: 'MOST_TRADED',
+      historyStatus: 'LOADED',
+      primaryHistory: [ALPHABET_SWITCH],
+    },
+    {
+      id: GOOG_LISTING_ID,
+      security: { exchange: 'XNAS', ticker: 'GOOG' },
+      currency: 'USD',
+      primary: false,
+      listedFrom: '2014-04-03',
+      delistedOn: null,
+      formerTickers: [],
+      securityType: 'COMMON_STOCK',
+      shareClass: 'Class C',
+      latestClose: null,
+      latestCloseDate: null,
+      adtv: null,
+      adtvAsOf: null,
+      adtvRulesVersion: null,
+      primaryReason: 'SEC_FIRST_LISTED',
+      historyStatus: 'LOADING',
+      primaryHistory: [ALPHABET_SWITCH],
+    },
+  ];
+}
+
+export const UNIVERSE_RUN_ID = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+
+export function universeChange(
+  overrides: Partial<UniverseChange> = {},
+): UniverseChange {
+  return {
+    cik: 1742924,
+    companyId: null,
+    name: 'The Real Brokerage Inc.',
+    kind: 'NOT_ADMITTED',
+    rule: 'LIQUIDITY',
+    measuredValue: { amount: '8412345.50', currency: 'USD' },
+    threshold: { amount: '10000000.00', currency: 'USD' },
+    belowSince: null,
+    ...overrides,
+  };
+}
+
+export const universeChangePage = (
+  items: UniverseChange[] = [universeChange()],
+  jobRunId: string | null = UNIVERSE_RUN_ID,
+): UniverseChangePage => ({
+  jobRunId,
+  items,
+  page: {
+    number: 0,
+    size: 100,
+    totalElements: items.length,
+    totalPages: items.length ? 1 : 0,
+  },
+});

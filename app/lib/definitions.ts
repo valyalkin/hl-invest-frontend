@@ -139,6 +139,21 @@ export type CoverageSummary = Schemas['CoverageSummary'];
 export type FactGapCount = Schemas['FactGapCount'];
 export type CoverageCompany = Schemas['CoverageCompany'];
 export type CoverageCompanyPage = Schemas['CoverageCompanyPage'];
+
+// 003 US2: share classes and the universe review list.
+export type PrimaryChange = Schemas['PrimaryChange'];
+export type UniverseChange = Schemas['UniverseChange'];
+export type UniverseChangePage = Schemas['UniverseChangePage'];
+export type UniverseChangeKind = Schemas['UniverseChangeKind'];
+export const UNIVERSE_CHANGE_KINDS = [
+  'ADMITTED',
+  'NOT_ADMITTED',
+  'KEPT_BELOW_SIZE',
+  'KEPT_BELOW_LIQUIDITY',
+  'DROPPED',
+  'REACTIVATED',
+  'PRIMARY_CHANGED',
+] as const satisfies readonly UniverseChangeKind[];
 export type CoverageIssue = Schemas['CoverageIssue'];
 
 /** The drill-down tabs, in display order. */

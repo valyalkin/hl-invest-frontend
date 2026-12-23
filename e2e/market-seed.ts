@@ -73,6 +73,8 @@ type Measure = {
   highDay: string;
   drawdown: string;
   marketCap: string;
+  /** False for a further class of the same company: one company row per day. */
+  companyRow?: boolean;
 };
 
 /** The listing and company measures of one day, and (with `latest`) the Companies list row. */
@@ -83,7 +85,13 @@ export function measure(m: Measure, latest = false) {
                                           rules_version)
      VALUES ('${m.listingId}', '${m.day}', ${m.close}, ${m.high}, '${m.highDay}', ${m.drawdown},
              'FULL', 25000000, now(), '${RULES}');
-     INSERT INTO company_market_measures (company_id, trade_date, market_cap, market_cap_currency,
+  `,
+  );
+  if (m.companyRow === false) {
+    return;
+  }
+  sql(
+    `INSERT INTO company_market_measures (company_id, trade_date, market_cap, market_cap_currency,
                                           market_cap_partial, shares_as_of, enterprise_value,
                                           ev_status, total_debt, cash, debt_fiscal_year,
                                           cash_fiscal_year, primary_listing_id, computed_at,

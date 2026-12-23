@@ -191,6 +191,7 @@ const INACTIVE_REASONS: Record<InactiveReason, string> = {
   NOT_A_10K_FILER: 'No longer files a 10-K',
   NO_RECENT_ANNUAL_REPORT: 'No recent annual report',
   EXCLUDED_TYPE: 'Excluded company type',
+  BELOW_LIQUIDITY_THRESHOLD: 'Below liquidity threshold',
 };
 
 export function inactiveReasonLabel(reason: InactiveReason): string {

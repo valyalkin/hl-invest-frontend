@@ -8,6 +8,7 @@ import {
   inactiveReasonLabel,
   scorecardLabel,
 } from '@/app/lib/format';
+import KeptNotes from '@/app/ui/companies/kept-notes';
 import StaleBadge from '@/app/ui/data-status/stale-badge';
 import Drawdown, { DRAWDOWN_NOTE } from '@/app/ui/market/drawdown';
 import EnterpriseValue from '@/app/ui/market/enterprise-value';
@@ -36,9 +37,6 @@ function Float({ company }: { company: CompanySummary }) {
         <span className="text-xs text-muted">
           as of {formatDate(company.publicFloatAsOf)}
         </span>
-      )}
-      {company.sizeBuffer && (
-        <span className="text-xs text-warn">Below size threshold (kept)</span>
       )}
     </div>
   );
@@ -91,7 +89,12 @@ function MarketCells({ company }: { company: CompanySummary }) {
 
 function Status({ company }: { company: CompanySummary }) {
   if (company.status === 'ACTIVE') {
-    return <span>Active</span>;
+    return (
+      <div className="flex flex-col">
+        <span>Active</span>
+        <KeptNotes company={company} />
+      </div>
+    );
   }
   return (
     <div className="flex flex-col">

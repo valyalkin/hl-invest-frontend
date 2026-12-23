@@ -58,6 +58,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/universe-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The review list of one universe run
+         * @description Defaults to the latest succeeded `universe-refresh` run. Paginated, ordered by kind then name. A never-admitted company has a null `companyId`: it is not in the Companies list.
+         */
+        get: operations["listUniverseChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/metrics": {
         parameters: {
             query?: never;
@@ -311,7 +331,9 @@ export interface components {
         /** @enum {string} */
         CompanyStatus: "ACTIVE" | "INACTIVE";
         /** @enum {string} */
-        InactiveReason: "NOT_LISTED" | "BELOW_SIZE_THRESHOLD" | "NOT_A_10K_FILER" | "NO_RECENT_ANNUAL_REPORT" | "EXCLUDED_TYPE";
+        InactiveReason: "NOT_LISTED" | "BELOW_SIZE_THRESHOLD" | "NOT_A_10K_FILER" | "NO_RECENT_ANNUAL_REPORT" | "EXCLUDED_TYPE" | "BELOW_LIQUIDITY_THRESHOLD";
+        /** @enum {string} */
+        UniverseChangeKind: "ADMITTED" | "NOT_ADMITTED" | "KEPT_BELOW_SIZE" | "KEPT_BELOW_LIQUIDITY" | "DROPPED" | "REACTIVATED" | "PRIMARY_CHANGED";
         /** @enum {string} */
         CoverageIssue: "SHORT_HISTORY" | "GAPS" | "STALE" | "SIZE_UNKNOWN";
         UserProfile: {
@@ -353,25 +375,49 @@ export interface components {
              */
             lastSeenAt: string;
         };
-        MetricDefinition: {
-            /** @example interest_expense */
-            key: string;
+        UniverseChange: {
+            /**
+             * Format: int32
+             * @description SEC Central Index Key
+             * @example 1652044
+             */
+            cik: number;
+            /**
+             * Format: uuid
+             * @description Null for a never-admitted company
+             */
+            companyId?: string | null;
             name: string;
             /** @enum {string} */
-            statementGroup: "INCOME_STATEMENT" | "BALANCE_SHEET" | "CASH_FLOW" | "SHARES" | "FINANCIALS" | "REIT" | "MARKET";
-            /** Format: int32 */
-            sortOrder: number;
-            shortMeaning: string;
-            explanation: string;
-            feeds: string;
-            scorecards: components["schemas"]["ScorecardModel"][];
-            /** @enum {string} */
-            unitKind: "MONEY" | "SHARES" | "PER_SHARE" | "PRICE" | "RATIO";
-            optional: boolean;
+            kind: components["schemas"]["UniverseChangeKind"];
+            /** @enum {string|null} */
+            rule?: "SIZE_MARKET_CAP" | "SIZE_PUBLIC_FLOAT" | "LIQUIDITY" | "PRIMARY_MOST_TRADED" | null;
+            /** @description What the rule measured, USD */
+            measuredValue?: components["schemas"]["Money"] | null;
+            threshold?: components["schemas"]["Money"] | null;
+            /**
+             * Format: date
+             * @description For the KEPT_* and DROPPED kinds
+             */
+            belowSince?: string | null;
         };
-        MetricPage: {
-            items: components["schemas"]["MetricDefinition"][];
+        UniverseChangePage: {
+            /**
+             * Format: uuid
+             * @description The universe run listed; null before the first succeeded run
+             */
+            jobRunId: string | null;
+            items: components["schemas"]["UniverseChange"][];
             page: components["schemas"]["PageMetadata"];
+        };
+        Money: {
+            /**
+             * @description Exact decimal
+             * @example 2628553000000.00
+             */
+            amount: string;
+            /** @example USD */
+            currency: string;
         };
         PageMetadata: {
             /**
@@ -394,6 +440,26 @@ export interface components {
              * @example 1
              */
             totalPages: number;
+        };
+        MetricDefinition: {
+            /** @example interest_expense */
+            key: string;
+            name: string;
+            /** @enum {string} */
+            statementGroup: "INCOME_STATEMENT" | "BALANCE_SHEET" | "CASH_FLOW" | "SHARES" | "FINANCIALS" | "REIT" | "MARKET";
+            /** Format: int32 */
+            sortOrder: number;
+            shortMeaning: string;
+            explanation: string;
+            feeds: string;
+            scorecards: components["schemas"]["ScorecardModel"][];
+            /** @enum {string} */
+            unitKind: "MONEY" | "SHARES" | "PER_SHARE" | "PRICE" | "RATIO";
+            optional: boolean;
+        };
+        MetricPage: {
+            items: components["schemas"]["MetricDefinition"][];
+            page: components["schemas"]["PageMetadata"];
         };
         PricePoint: {
             /** Format: date */
@@ -642,19 +708,22 @@ export interface components {
             inactiveSince?: string | null;
             /** @description Latest market measures (003); null before prices are loaded */
             market?: components["schemas"]["MarketSnapshot"] | null;
+            /**
+             * @description What the size rule measured on the latest universe run (003)
+             * @enum {string}
+             */
+            sizeMeasure?: "MARKET_CAP" | "PUBLIC_FLOAT";
+            /** @description Active, below the liquidity threshold, kept by the 3-month rule (003) */
+            liquidityBuffer?: boolean;
+            /**
+             * Format: date
+             * @description First run below the size or liquidity threshold (003); null when neither
+             */
+            belowSince?: string | null;
         };
         CompanySummaryPage: {
             items: components["schemas"]["CompanySummary"][];
             page: components["schemas"]["PageMetadata"];
-        };
-        Money: {
-            /**
-             * @description Exact decimal
-             * @example 2628553000000.00
-             */
-            amount: string;
-            /** @example USD */
-            currency: string;
         };
         /** @description Latest market measures of a company (primary listing) */
         MarketSnapshot: {
@@ -729,6 +798,18 @@ export interface components {
             /** Format: date */
             inactiveSince?: string | null;
             market?: components["schemas"]["MarketSnapshot"] | null;
+            /**
+             * @description What the size rule measured on the latest universe run (003)
+             * @enum {string}
+             */
+            sizeMeasure?: "MARKET_CAP" | "PUBLIC_FLOAT";
+            /** @description Active, below the liquidity threshold, kept by the 3-month rule (003) */
+            liquidityBuffer?: boolean;
+            /**
+             * Format: date
+             * @description First run below the size or liquidity threshold (003); null when neither
+             */
+            belowSince?: string | null;
             listingDetails: components["schemas"]["Listing"][];
             formerNames: string[];
             /** @example US */
@@ -773,6 +854,34 @@ export interface components {
             /** Format: date */
             delistedOn?: string | null;
             formerTickers: components["schemas"]["FormerTicker"][];
+            /** @enum {string} */
+            securityType?: "COMMON_STOCK";
+            /** @example Class C */
+            shareClass?: string | null;
+            /** @description Latest stored close, as traded */
+            latestClose?: components["schemas"]["Money"] | null;
+            /** Format: date */
+            latestCloseDate?: string | null;
+            /** @description Typical daily traded value: median close x volume over 63 trading days, USD */
+            adtv?: components["schemas"]["Money"] | null;
+            /** Format: date */
+            adtvAsOf?: string | null;
+            /** @example market-rules@1.0.0 */
+            adtvRulesVersion?: string | null;
+            /** @enum {string} */
+            primaryReason?: "SEC_FIRST_LISTED" | "MOST_TRADED" | "ONLY_LISTING";
+            /** @enum {string} */
+            historyStatus?: "LOADING" | "LOADED" | "NOT_IN_PRICE_PROVIDER";
+            /** @description Primary-class switches this listing took part in, oldest first */
+            primaryHistory?: components["schemas"]["PrimaryChange"][];
+        };
+        PrimaryChange: {
+            /** Format: date */
+            changedOn: string;
+            previousSecurity: components["schemas"]["Security"];
+            newSecurity: components["schemas"]["Security"];
+            previousAdtv?: components["schemas"]["Money"] | null;
+            newAdtv?: components["schemas"]["Money"] | null;
         };
         CompanyMarketMeasures: {
             /** Format: uuid */
@@ -1226,6 +1335,39 @@ export interface operations {
                     "application/json": components["schemas"]["UserProfile"];
                 };
             };
+            401: components["responses"]["Unauthenticated"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listUniverseChanges: {
+        parameters: {
+            query?: {
+                /** @description A universe-refresh run; default the latest succeeded one */
+                jobRunId?: string;
+                kind?: components["schemas"]["UniverseChangeKind"];
+                /** @description Zero-based page index */
+                page?: number;
+                /** @description Page size */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of changes */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UniverseChangePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

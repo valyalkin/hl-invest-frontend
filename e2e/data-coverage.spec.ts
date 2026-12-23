@@ -147,3 +147,42 @@ test.describe('002 US3: coverage on Data status', () => {
     ).toBeVisible();
   });
 });
+
+test.describe('003 US2: universe review on Data status', () => {
+  const RUN = '7e6d5c4b-3a29-4180-9f7e-6d5c4b3a2918';
+
+  test.beforeEach(async ({ page }) => {
+    await signIn(page);
+    sql(
+      `DELETE FROM universe_run_changes; DELETE FROM job_runs WHERE id = '${RUN}';
+       INSERT INTO job_runs (id, job_name, status, started_at, finished_at, worker_version,
+                             rule_set_version)
+       VALUES ('${RUN}', 'universe-refresh', 'SUCCEEDED', now() - interval '1 minute', now(),
+               'e2e', 'universe-rules@2.0.0');
+       INSERT INTO universe_run_changes (id, job_run_id, cik, company_id, name, kind, rule,
+                                         measured_value, threshold)
+       VALUES (gen_random_uuid(), '${RUN}', 1742924, NULL, 'The Real Brokerage Inc.',
+               'NOT_ADMITTED', 'LIQUIDITY', 8412345.50, 10000000)`,
+    );
+  });
+
+  test.afterAll(() => {
+    if (process.env.E2E_USERNAME) {
+      sql(
+        `DELETE FROM universe_run_changes; DELETE FROM job_runs WHERE id = '${RUN}'`,
+      );
+    }
+  });
+
+  test('the thin stock is listed as not admitted, as plain text', async ({
+    page,
+  }) => {
+    await page.goto('/data-status?changeKind=NOT_ADMITTED#universe-review');
+    const section = page.getByRole('region', { name: 'Universe review' });
+    const table = section.getByRole('table', { name: 'Not admitted' });
+    const row = table.getByRole('row', { name: /The Real Brokerage/ });
+    await expect(row).toContainText('Typical daily traded value');
+    await expect(row).toContainText('US$8.4 M vs US$10.0 M');
+    await expect(row.getByRole('link')).toHaveCount(0);
+  });
+});

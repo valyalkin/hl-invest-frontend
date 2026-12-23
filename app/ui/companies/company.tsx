@@ -20,6 +20,7 @@ import {
 import AsOfPicker from '@/app/ui/companies/as-of-picker';
 import CompanyHeader from '@/app/ui/companies/company-header';
 import FactsTable from '@/app/ui/companies/facts-table';
+import ListingsPanel from '@/app/ui/market/listings-panel';
 import PriceSection from '@/app/ui/market/price-section';
 import NotAdviceNotice from '@/app/ui/not-advice-notice';
 
@@ -136,6 +137,7 @@ export default async function Company({
         range={range}
         basis={basis}
       />
+      <ListingsPanel listings={company.listingDetails} />
       <FactsTable
         companyId={company.id}
         table={table}

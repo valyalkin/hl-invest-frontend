@@ -11,6 +11,7 @@ import {
   metricPage,
   priceSeries,
   profile,
+  universeChangePage,
 } from './fixtures';
 
 const API = 'http://api.test/api/v1';
@@ -37,5 +38,8 @@ export const handlers: RequestHandler[] = [
   http.get(`${API}/coverage`, () => HttpResponse.json(coverageSummary())),
   http.get(`${API}/coverage/companies`, () =>
     HttpResponse.json(coverageCompanyPage()),
+  ),
+  http.get(`${API}/universe-changes`, () =>
+    HttpResponse.json(universeChangePage()),
   ),
 ];
