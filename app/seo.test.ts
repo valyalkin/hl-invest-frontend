@@ -19,6 +19,7 @@ it('robots disallows the signed-in and auth routes', async () => {
       '/companies',
       '/data-status',
       '/metrics',
+      '/settings',
       '/auth/',
     ]),
   );

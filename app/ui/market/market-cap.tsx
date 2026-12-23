@@ -1,5 +1,6 @@
-import type { Money } from '@/app/lib/definitions';
+import type { Converted, Money } from '@/app/lib/definitions';
 import { formatDate, formatMoneyCompact } from '@/app/lib/format';
+import ConvertedAmount from '@/app/ui/market/converted-amount';
 import InfoTooltip from '@/app/ui/market/info-tooltip';
 
 /**
@@ -11,11 +12,13 @@ export default function MarketCap({
   partial,
   sharesAsOf,
   missingClasses = [],
+  converted,
 }: {
   marketCap: Money | null | undefined;
   partial: boolean;
   sharesAsOf?: string | null;
   missingClasses?: readonly string[];
+  converted?: Converted | null;
 }) {
   if (!marketCap) {
     return (
@@ -32,6 +35,7 @@ export default function MarketCap({
           ? `, with shares as of ${formatDate(sharesAsOf)}.`
           : ', with the latest filed share count.'}
       </InfoTooltip>
+      <ConvertedAmount converted={converted} />
       {partial && (
         <span className="text-xs text-muted">
           partial: unlisted class not counted

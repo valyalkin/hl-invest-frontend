@@ -35,6 +35,7 @@ describe('Nav', () => {
       'Companies',
       'Data status',
       'Metrics guide',
+      'Settings',
       'Sign out',
     ]);
     expect(

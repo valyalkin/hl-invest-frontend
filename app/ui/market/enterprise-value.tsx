@@ -1,5 +1,6 @@
 import type { EnterpriseValue as Ev } from '@/app/lib/definitions';
 import { formatMoneyCompact } from '@/app/lib/format';
+import ConvertedAmount from '@/app/ui/market/converted-amount';
 import InfoTooltip from '@/app/ui/market/info-tooltip';
 
 const NOT_MEANINGFUL: Record<string, string> = {
@@ -44,12 +45,15 @@ export default function EnterpriseValue({ ev }: { ev: Ev }) {
     );
   }
   return (
-    <InfoTooltip label={formatMoneyCompact(ev.value)}>
-      Enterprise value = market cap + total debt − cash. Total debt{' '}
-      {ev.totalDebt ? formatMoneyCompact(ev.totalDebt) : '—'}
-      {fiscalYear(ev.debtFiscalYear)}, cash{' '}
-      {ev.cash ? formatMoneyCompact(ev.cash) : '—'}
-      {fiscalYear(ev.cashFiscalYear)}. {ev.note ?? EXCLUSIONS}.
-    </InfoTooltip>
+    <span className="inline-flex flex-col gap-1">
+      <InfoTooltip label={formatMoneyCompact(ev.value)}>
+        Enterprise value = market cap + total debt − cash. Total debt{' '}
+        {ev.totalDebt ? formatMoneyCompact(ev.totalDebt) : '—'}
+        {fiscalYear(ev.debtFiscalYear)}, cash{' '}
+        {ev.cash ? formatMoneyCompact(ev.cash) : '—'}
+        {fiscalYear(ev.cashFiscalYear)}. {ev.note ?? EXCLUSIONS}.
+      </InfoTooltip>
+      <ConvertedAmount converted={ev.converted} />
+    </span>
   );
 }

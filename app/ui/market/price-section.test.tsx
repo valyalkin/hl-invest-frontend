@@ -60,6 +60,67 @@ describe('PriceSection', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  it('in CAD adds the converted close, market cap, EV and traded value; drawdown stays (003 US4)', () => {
+    const measures = marketMeasures({
+      marketCapConverted: {
+        amount: '4289000000000.00',
+        currency: 'CAD' as const,
+        rate: '1.372339',
+        rateDate: '2026-12-18',
+        source: 'ECB' as const,
+      },
+      enterpriseValue: enterpriseValue({
+        converted: {
+          amount: '4289400000000.00',
+          currency: 'CAD' as const,
+          rate: '1.372339',
+          rateDate: '2026-12-18',
+          source: 'ECB' as const,
+        },
+      }),
+    });
+    const primary = measures.listings[0];
+    if (!primary) {
+      throw new Error('fixture has a primary listing');
+    }
+    measures.listings[0] = {
+      ...primary,
+      closeConverted: {
+        amount: '288.93',
+        currency: 'CAD' as const,
+        rate: '1.372339',
+        rateDate: '2026-12-18',
+        source: 'ECB' as const,
+      },
+      adtvConverted: {
+        amount: '15370000000.00',
+        currency: 'CAD' as const,
+        rate: '1.372339',
+        rateDate: '2026-12-18',
+        source: 'ECB' as const,
+      },
+    };
+    render(
+      <PriceSection {...base} measures={measures} series={priceSeries()} />,
+    );
+
+    expect(
+      term('Close').getByRole('button', { name: 'CAD 288.93' }),
+    ).toBeVisible();
+    expect(
+      term('Market cap').getByRole('button', { name: 'CAD 4.3 T' }),
+    ).toBeVisible();
+    expect(
+      term('Enterprise value').getByRole('button', { name: 'CAD 4.3 T' }),
+    ).toBeVisible();
+    expect(
+      term('Typical daily traded value').getByRole('button', {
+        name: 'CAD 15.4 B',
+      }),
+    ).toBeVisible();
+    expect(term('Drawdown').queryByText(/CAD/)).toBeNull();
+  });
+
   it('says a past view is by trading date, and flags a stale price', () => {
     render(
       <PriceSection

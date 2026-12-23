@@ -12,6 +12,7 @@ import KeptNotes from '@/app/ui/companies/kept-notes';
 import StaleBadge from '@/app/ui/data-status/stale-badge';
 import Drawdown, { DRAWDOWN_NOTE } from '@/app/ui/market/drawdown';
 import EnterpriseValue from '@/app/ui/market/enterprise-value';
+import ConvertedAmount from '@/app/ui/market/converted-amount';
 import MarketCap from '@/app/ui/market/market-cap';
 
 const cell = 'px-3 py-2 text-left align-top';
@@ -57,6 +58,7 @@ function MarketCells({ company }: { company: CompanySummary }) {
       <td className={cell}>
         <div className="flex flex-col">
           <span className="tabular-nums">{formatMoneyPrice(market.close)}</span>
+          <ConvertedAmount converted={market.closeConverted} kind="price" />
           <span className="text-xs text-muted">
             {formatDate(market.tradeDate)}
           </span>
@@ -75,6 +77,7 @@ function MarketCells({ company }: { company: CompanySummary }) {
         <MarketCap
           marketCap={market.marketCap}
           partial={market.marketCapPartial ?? false}
+          converted={market.marketCapConverted}
         />
       </td>
       <td className={`${cell} tabular-nums`}>
@@ -82,6 +85,7 @@ function MarketCells({ company }: { company: CompanySummary }) {
       </td>
       <td className={`${cell} tabular-nums`}>
         {market.adtv ? formatMoneyCompact(market.adtv) : '—'}
+        <ConvertedAmount converted={market.adtvConverted} />
       </td>
     </>
   );

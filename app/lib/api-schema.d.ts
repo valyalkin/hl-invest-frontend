@@ -55,7 +55,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change the caller's settings (base currency)
+         * @description Partial update of the caller's own record, identified only by the token's `sub`. `baseCurrency` USD or CAD; amounts in the company header and the list are then also shown converted (003 FR-019).
+         */
+        patch: operations["updateMyProfile"];
         trace?: never;
     };
     "/api/v1/universe-changes": {
@@ -374,6 +378,13 @@ export interface components {
              * @example 2026-12-08T18:02:41Z
              */
             lastSeenAt: string;
+        };
+        UserSettingsPatch: {
+            /**
+             * @example CAD
+             * @enum {string|null}
+             */
+            baseCurrency: "USD" | "CAD" | null;
         };
         UniverseChange: {
             /**
@@ -750,6 +761,9 @@ export interface components {
             retrievedAt: string;
             /** @example market-rules@1.0.0 */
             rulesVersion: string | null;
+            closeConverted?: components["schemas"]["Converted"] | null;
+            marketCapConverted?: components["schemas"]["Converted"] | null;
+            adtvConverted?: components["schemas"]["Converted"] | null;
         };
         EnterpriseValue: {
             /** @enum {string} */
@@ -765,6 +779,33 @@ export interface components {
             cashFiscalYear: number | null;
             /** @example Excludes operating leases, preferred equity and minority interests */
             note: string;
+            converted?: components["schemas"]["Converted"] | null;
+        };
+        ConversionUnavailable: {
+            /** @enum {string} */
+            reason: "NO_RATE_WITHIN_THRESHOLD";
+            /** Format: date */
+            latestRateDate: string | null;
+            /** @enum {string} */
+            currency: "USD" | "CAD";
+        };
+        /** @description Present only when the caller's base currency differs from the amount's currency */
+        Converted: components["schemas"]["ConvertedMoney"] | components["schemas"]["ConversionUnavailable"];
+        /** @description An amount in the caller's base currency (display only) */
+        ConvertedMoney: {
+            /** @example 5016291000000.00 */
+            amount: string;
+            /** @enum {string} */
+            currency: "USD" | "CAD";
+            /**
+             * @description Native to base, 6 decimals, ECB cross rate
+             * @example 1.372370
+             */
+            rate: string;
+            /** Format: date */
+            rateDate: string;
+            /** @enum {string} */
+            source: "ECB";
         };
         CompanyDetail: {
             /** Format: uuid */
@@ -905,6 +946,7 @@ export interface components {
             rulesVersion: string | null;
             /** @example Prices by trading date; may include later provider corrections */
             note: string | null;
+            marketCapConverted?: components["schemas"]["Converted"] | null;
         };
         ListingMeasures: {
             /** Format: uuid */
@@ -923,6 +965,8 @@ export interface components {
             adtv: components["schemas"]["Money"] | null;
             /** @example market-rules@1.0.0 */
             rulesVersion: string;
+            closeConverted?: components["schemas"]["Converted"] | null;
+            adtvConverted?: components["schemas"]["Converted"] | null;
         };
         /** @description One fact for one period. Exactly one of `current` or `gap` is set unless `status` is UNKNOWN_AS_OF. */
         FactCell: {
@@ -1171,6 +1215,64 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description `baseCurrency` is not one the app offers (USD, CAD) */
+        UnsupportedBaseCurrency: {
+            headers: {
+                "X-Request-Id": components["headers"]["X-Request-Id"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "urn:problem:hl-invest:unprocessable-entity",
+                 *       "title": "Unprocessable Entity",
+                 *       "status": 422,
+                 *       "detail": "1 field is invalid: baseCurrency",
+                 *       "instance": "/api/v1/users/me",
+                 *       "timestamp": "2026-12-23T09:15:00Z",
+                 *       "traceId": "4be0baf6ee174255",
+                 *       "details": {
+                 *         "reason": "unsupported-base-currency",
+                 *         "supported": "USD,CAD"
+                 *       },
+                 *       "errors": [
+                 *         {
+                 *           "pointer": "#/baseCurrency",
+                 *           "field": "baseCurrency",
+                 *           "code": "Supported",
+                 *           "message": "must be one of USD, CAD"
+                 *         }
+                 *       ]
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description No user record yet (call PUT /api/v1/users/me first) */
+        UserNotFound: {
+            headers: {
+                "X-Request-Id": components["headers"]["X-Request-Id"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "urn:problem:hl-invest:not-found",
+                 *       "title": "Not Found",
+                 *       "status": 404,
+                 *       "detail": "The caller has no user record yet; call PUT /api/v1/users/me first",
+                 *       "instance": "/api/v1/users/me",
+                 *       "timestamp": "2026-12-23T09:15:00Z",
+                 *       "traceId": "4be0baf6ee174255",
+                 *       "details": {
+                 *         "resource": "user",
+                 *         "reason": "user-not-found"
+                 *       }
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description Missing, malformed, expired, wrongly signed, wrong-issuer or wrong-audience token. No data is returned or created. */
         Unauthenticated: {
             headers: {
@@ -1342,6 +1444,37 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateMyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description The updated profile */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserProfile"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["UserNotFound"];
+            422: components["responses"]["UnsupportedBaseCurrency"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

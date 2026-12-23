@@ -26,7 +26,12 @@ import {
 } from '@/app/lib/definitions';
 
 type Page =
-  '/home' | '/data-status' | '/companies' | `/companies/${string}` | '/metrics';
+  | '/home'
+  | '/data-status'
+  | '/companies'
+  | `/companies/${string}`
+  | '/metrics'
+  | '/settings';
 
 /**
  * Every read is per user and never cached. A rejected or unusable token sends the user to sign in
@@ -52,8 +57,10 @@ async function read<T>(
  * Creates or refreshes the caller's record and returns it (PUT /api/v1/users/me). 200 and 201 are
  * the same to the UI. Idempotent, so safe on every view of Home.
  */
-export async function ensureMyProfile(): Promise<UserProfile> {
-  return read<UserProfile>('/home', '/api/v1/users/me', { method: 'PUT' });
+export async function ensureMyProfile(
+  page: Page = '/home',
+): Promise<UserProfile> {
+  return read<UserProfile>(page, '/api/v1/users/me', { method: 'PUT' });
 }
 
 /** Every registered job with its latest and last successful run (GET /api/v1/jobs). */

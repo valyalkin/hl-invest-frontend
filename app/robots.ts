@@ -13,7 +13,14 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/home', '/companies', '/data-status', '/metrics', '/auth/'],
+        disallow: [
+          '/home',
+          '/companies',
+          '/data-status',
+          '/metrics',
+          '/settings',
+          '/auth/',
+        ],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

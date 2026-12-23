@@ -137,6 +137,52 @@ describe('CompaniesTable market columns (003 US1)', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  it('in CAD shows each converted amount under its US dollar one (003 US4)', () => {
+    render(
+      <CompaniesTable
+        companies={[
+          company({
+            market: marketSnapshot({
+              closeConverted: {
+                amount: '288.93',
+                currency: 'CAD' as const,
+                rate: '1.372339',
+                rateDate: '2026-12-18',
+                source: 'ECB' as const,
+              },
+              marketCapConverted: {
+                amount: '4289000000000.00',
+                currency: 'CAD' as const,
+                rate: '1.372339',
+                rateDate: '2026-12-18',
+                source: 'ECB' as const,
+              },
+              adtvConverted: {
+                reason: 'NO_RATE_WITHIN_THRESHOLD',
+                latestRateDate: '2026-12-10',
+                currency: 'CAD',
+              },
+              enterpriseValue: enterpriseValue({
+                converted: {
+                  amount: '4289400000000.00',
+                  currency: 'CAD' as const,
+                  rate: '1.372339',
+                  rateDate: '2026-12-18',
+                  source: 'ECB' as const,
+                },
+              }),
+            }),
+          }),
+        ]}
+      />,
+    );
+    const apple = within(row('Apple Inc.'));
+    expect(apple.getByRole('button', { name: 'CAD 288.93' })).toBeVisible();
+    expect(apple.getAllByRole('button', { name: 'CAD 4.3 T' })).toHaveLength(2);
+    expect(apple.getByText('CAD n/a: no rate within 5 days')).toBeVisible();
+    expect(apple.getByText('US$210.54')).toBeVisible();
+  });
+
   it('marks stale prices, partial caps, n/m EV, and companies without market data', () => {
     render(
       <CompaniesTable

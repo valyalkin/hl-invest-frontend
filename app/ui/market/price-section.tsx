@@ -14,6 +14,7 @@ import StaleBadge from '@/app/ui/data-status/stale-badge';
 import LocalTime from '@/app/ui/local-time';
 import Drawdown from '@/app/ui/market/drawdown';
 import EnterpriseValue from '@/app/ui/market/enterprise-value';
+import ConvertedAmount from '@/app/ui/market/converted-amount';
 import MarketCap from '@/app/ui/market/market-cap';
 import PriceChart, { type ChartEmpty } from '@/app/ui/market/price-chart';
 
@@ -88,6 +89,7 @@ export default function PriceSection({
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           <Fact term="Close">
             {formatMoneyPrice(primary.close)}
+            <ConvertedAmount converted={primary.closeConverted} kind="price" />
             <span className="block text-xs text-muted">
               {formatDate(primary.tradeDate)}
             </span>
@@ -115,6 +117,7 @@ export default function PriceSection({
               partial={measures.marketCapPartial}
               sharesAsOf={measures.sharesAsOf}
               missingClasses={measures.missingClasses}
+              converted={measures.marketCapConverted}
             />
           </Fact>
           <Fact term="Enterprise value">
@@ -126,6 +129,7 @@ export default function PriceSection({
           </Fact>
           <Fact term="Typical daily traded value">
             {primary.adtv ? formatMoneyCompact(primary.adtv) : '—'}
+            <ConvertedAmount converted={primary.adtvConverted} />
           </Fact>
         </dl>
       ) : (

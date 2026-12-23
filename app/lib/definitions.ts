@@ -67,6 +67,10 @@ export type ProfileNames = Pick<UserProfile, 'displayName' | 'email'>;
 
 /** The scheduled jobs on the Data status page (contracts/openapi.yaml). Generated, never hand-written. */
 export type BaseCurrency = Schemas['BaseCurrency'];
+export const BASE_CURRENCIES = [
+  'USD',
+  'CAD',
+] as const satisfies readonly BaseCurrency[];
 export type JobStatus = Schemas['JobStatus'];
 export type JobStatusPage = Schemas['JobStatusPage'];
 export type JobRun = Schemas['JobRun'];
@@ -123,6 +127,8 @@ export type MetricPage = Schemas['MetricPage'];
 /** Prices and market measures (003 US1). Generated, never hand-written. */
 export type MarketSnapshot = Schemas['MarketSnapshot'];
 export type EnterpriseValue = Schemas['EnterpriseValue'];
+export type Converted = Schemas['Converted'];
+export type ConvertedMoney = Schemas['ConvertedMoney'];
 export type ListingMeasures = Schemas['ListingMeasures'];
 export type CompanyMarketMeasures = Schemas['CompanyMarketMeasures'];
 export type PriceSeries = Schemas['PriceSeries'];
