@@ -1003,6 +1003,12 @@ export interface components {
              */
             changeKind: "ORIGINAL" | "RESTATEMENT" | "SPLIT";
             filing: components["schemas"]["FilingRef"];
+            /** @description Share facts only: the value on the share basis of asOf; null when no split applies */
+            adjustedValue?: string | null;
+            /** @description Splits of the basis class with filed date < effective <= asOf, oldest first */
+            splitsApplied?: components["schemas"]["SplitEvent"][];
+            /** @example Class A equivalents */
+            shareClassBasis?: string | null;
         };
         FilingRef: {
             /** @example 0000200406-24-000013 */

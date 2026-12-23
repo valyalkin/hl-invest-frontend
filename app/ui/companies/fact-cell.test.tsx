@@ -84,6 +84,66 @@ describe('FactCell', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows a share count on the as-of basis with S+, and the as-filed value and splits', () => {
+    render(
+      <FactCell
+        cell={valueCell(
+          {},
+          {
+            value: '2494000000',
+            unit: 'shares',
+            currency: null,
+            concept: 'us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding',
+            adjustedValue: '24940000000',
+            splitsApplied: [{ effectiveDate: '2024-06-10', ratio: '10:1' }],
+          },
+        )}
+        factName="Diluted shares"
+        primaryConcept={null}
+        periodLabel="FY2024"
+        asOf="2026-12-23"
+      />,
+    );
+    const marker = screen.getByLabelText(
+      'Adjusted to 23 Dec 2026 basis: 10:1 on 10 Jun 2024',
+    );
+    expect(marker).toHaveTextContent('S+');
+    expect(screen.getByText(/24,940,000,000 shares/)).toBeInTheDocument();
+    expect(screen.getByText('As filed')).toBeInTheDocument();
+    expect(screen.getByText('2,494,000,000 shares')).toBeInTheDocument();
+    expect(screen.getByText('10:1 on 10 Jun 2024')).toBeInTheDocument();
+  });
+
+  it('shows no S+ when no split applies, and names a class basis', () => {
+    render(
+      <FactCell
+        cell={valueCell(
+          {},
+          {
+            value: '1552558',
+            unit: 'shares',
+            currency: null,
+            adjustedValue: null,
+            splitsApplied: [],
+            shareClassBasis: 'Class A equivalents',
+          },
+        )}
+        factName="Diluted shares"
+        primaryConcept={null}
+        periodLabel="FY2009"
+        asOf="2026-12-23"
+      />,
+    );
+    expect(screen.queryByText('S+')).toBeNull();
+    expect(screen.queryByText('As filed')).toBeNull();
+    expect(screen.getByText('in Class A equivalents')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(
+        /^Diluted shares, FY2009: .* in Class A equivalents$/,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('says when a value is derived, or filled from a secondary line', () => {
     show(
       valueCell(

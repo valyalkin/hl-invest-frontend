@@ -9,6 +9,7 @@ const APPLE = '6b1f0c52-7d0e-4f4a-9c55-2f2a8a1d3e10';
 const JNJ = '7c2a1d63-8e1f-4a5b-9d66-3a3b9b2e4f21';
 const JPM = '8d3b2e74-9f2a-4b6c-8e77-4b4cac3f5a32';
 const GONE = '9e4c3f85-0a3b-4c7d-9f88-5c5dbd4a6b43';
+const NVDA = 'af5d4096-1b4c-4d8e-8a99-6d6ece5b7c54';
 
 const RULES = 'fact-rules@1.0.1';
 
@@ -312,6 +313,61 @@ test.describe('002 US2: Company page', () => {
     await page.getByRole('link', { name: 'Today' }).click();
     await expect(page).not.toHaveURL(/asOf/);
     await expect(row(page, 'Net income')).toContainText('96.9 B');
+  });
+
+  test('003 US3: NVIDIA-like split puts old share counts on one basis; a past date restores it', async ({
+    page,
+  }) => {
+    company(NVDA, 1045810, 'NVIDIA Corporation', 'NVDA', 'GENERAL');
+    sql(
+      `INSERT INTO corporate_actions (id, listing_id, kind, effective_date, ratio_numerator,
+                                      ratio_denominator, source, retrieved_at)
+       SELECT gen_random_uuid(), id, 'SPLIT', '2024-06-10', 10, 1, 'EODHD', now()
+       FROM listings WHERE ticker = 'NVDA'`,
+    );
+    const shares = {
+      companyId: NVDA,
+      key: 'diluted_shares',
+      unit: 'shares',
+      concept: 'us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding',
+    };
+    filing('0001045810-24-000029', NVDA, '2024-02-21');
+    filing('0001045810-25-000023', NVDA, '2025-02-26');
+    fact({
+      ...shares,
+      year: 2024,
+      start: '2023-01-30',
+      end: '2024-01-28',
+      value: '2494000000',
+      accession: '0001045810-24-000029',
+      filedOn: '2024-02-21',
+    });
+    fact({
+      ...shares,
+      year: 2025,
+      start: '2024-01-29',
+      end: '2025-01-26',
+      value: '24804000000',
+      accession: '0001045810-25-000023',
+      filedOn: '2025-02-26',
+    });
+
+    await page.goto(`/companies/${NVDA}`);
+    const diluted = row(page, 'Diluted weighted-average shares');
+    // No ×10 step between FY2024 and FY2025: both on the post-split basis.
+    await expect(diluted).toContainText('24.9 B');
+    await expect(diluted).toContainText('24.8 B');
+    await expect(diluted.getByText('S+')).toHaveCount(1);
+    await diluted
+      .getByLabel(/^Diluted weighted-average shares, FY2024/)
+      .click();
+    await expect(page.getByText('2,494,000,000 shares')).toBeVisible();
+    await expect(page.getByText('10:1 on 10 Jun 2024')).toBeVisible();
+
+    await page.goto(`/companies/${NVDA}?asOf=2024-03-01`);
+    const before = row(page, 'Diluted weighted-average shares');
+    await expect(before).toContainText('2.5 B');
+    await expect(before.getByText('S+')).toHaveCount(0);
   });
 
   test('an inactive company shows its banner', async ({ page }) => {
