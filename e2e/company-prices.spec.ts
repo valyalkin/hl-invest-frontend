@@ -106,7 +106,8 @@ test.describe('003 US1: prices on the company page', () => {
         'Prices by trading date; may include later provider corrections',
       ),
     ).toBeVisible();
-    await expect(section.getByText('US$224.37')).toBeVisible();
+    // The close also appears in its hidden tooltip; the visible one is the first.
+    await expect(section.getByText('US$224.37').first()).toBeVisible();
     await expect(section.getByRole('row', { name: /Last/ })).toContainText(
       '23 Mar 2020',
     );

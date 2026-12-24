@@ -30,8 +30,9 @@ function seed() {
   });
 }
 
-const names = async (page: Page) =>
-  page.getByRole('rowheader').allTextContents();
+/** Waits for the rows (the list streams in) and checks their order. */
+const expectNames = (page: Page, names: string[]) =>
+  expect(page.getByRole('rowheader')).toHaveText(names);
 
 test.describe('003 US1: market columns on the Companies list', () => {
   test.beforeEach(async ({ page }) => {
@@ -49,11 +50,7 @@ test.describe('003 US1: market columns on the Companies list', () => {
   test('the default order is by name, never by drawdown', async ({ page }) => {
     await page.goto('/companies');
     await expect(page.getByLabel('Sort')).toHaveValue('name,asc');
-    expect(await names(page)).toEqual([
-      'Alpha Corp',
-      'Bravo Corp',
-      'Delta Corp',
-    ]);
+    await expectNames(page, ['Alpha Corp', 'Bravo Corp', 'Delta Corp']);
     await expect(
       page.getByRole('columnheader', { name: 'Drawdown' }),
     ).toBeVisible();
@@ -66,11 +63,7 @@ test.describe('003 US1: market columns on the Companies list', () => {
     await page.getByLabel('Sort').selectOption('drawdown,asc');
     await page.getByRole('button', { name: 'Apply' }).click();
     await expect(page).toHaveURL(/sort=drawdown%2Casc|sort=drawdown,asc/);
-    expect(await names(page)).toEqual([
-      'Alpha Corp',
-      'Delta Corp',
-      'Bravo Corp',
-    ]);
+    await expectNames(page, ['Alpha Corp', 'Delta Corp', 'Bravo Corp']);
     await page.reload();
     await expect(page.getByLabel('Sort')).toHaveValue('drawdown,asc');
   });

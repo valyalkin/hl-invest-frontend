@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn, sql } from './support';
-import { clearMarket, marketCompany, measure } from './market-seed';
+import { bars, clearMarket, marketCompany, measure } from './market-seed';
 
 /**
  * 003 US4 against the real stack: choosing CAD adds converted amounts to the company header and
@@ -12,6 +12,7 @@ const DAY = '2026-12-18';
 
 function seed() {
   marketCompany(COMPANY, LISTING, 9_200_000, 'Echo Corp', 'ECHO');
+  bars(LISTING, { '2026-12-16': '98', '2026-12-17': '99', [DAY]: '100' });
   measure(
     {
       companyId: COMPANY,
@@ -77,12 +78,11 @@ test.describe('003 US4: amounts in my base currency', () => {
     await expect(
       page.getByRole('tooltip').filter({ hasText: '@ 1.372339' }),
     ).toContainText('18 Dec 2026 (ECB)');
-    await expect(
-      page.getByRole('img', { name: /ECHO daily closes/ }),
-    ).toBeVisible();
-    await expect(page.getByRole('table', { name: /facts/i })).not.toContainText(
-      'CAD',
-    );
+    // The chart stays in USD (the seeded company has no facts table; its USD-only rendering is
+    // covered by the facts-table unit tests).
+    const chart = page.getByRole('img', { name: /ECHO daily closes/ });
+    await expect(chart).toBeVisible();
+    await expect(chart).not.toContainText('CAD');
 
     await choose(page, 'US dollar (USD)');
     await page.goto('/companies');

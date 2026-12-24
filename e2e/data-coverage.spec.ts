@@ -65,7 +65,7 @@ function seed() {
 }
 
 const coverageSection = (page: Page) =>
-  page.getByRole('region', { name: 'Coverage' });
+  page.getByRole('region', { name: 'Coverage', exact: true });
 
 test.describe('002 US3: coverage on Data status', () => {
   test.beforeEach(async ({ page }) => {

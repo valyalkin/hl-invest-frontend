@@ -299,9 +299,10 @@ test.describe('002 US2: Company page', () => {
     await page.getByLabel('As known on').fill('2024-06-30');
     await page.getByRole('button', { name: 'Show' }).click();
     await expect(page).toHaveURL(/asOf=2024-06-30/);
-    await expect(page.getByRole('status')).toContainText(
-      'Showing what was known on 30 Jun 2024',
-    );
+    // Two status lines on a past date: the facts note and the price section's trading-date note.
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Showing what was known' }),
+    ).toContainText('Showing what was known on 30 Jun 2024');
     const income = row(page, 'Net income');
     await expect(income).toContainText('97.0 B');
     await expect(income.getByLabel('Restated in a later filing')).toHaveCount(
@@ -355,8 +356,8 @@ test.describe('002 US2: Company page', () => {
     await page.goto(`/companies/${NVDA}`);
     const diluted = row(page, 'Diluted weighted-average shares');
     // No ×10 step between FY2024 and FY2025: both on the post-split basis.
-    await expect(diluted).toContainText('24.9 B');
-    await expect(diluted).toContainText('24.8 B');
+    await expect(diluted).toContainText('24.94 B');
+    await expect(diluted).toContainText('24.80 B');
     await expect(diluted.getByText('S+')).toHaveCount(1);
     await diluted
       .getByLabel(/^Diluted weighted-average shares, FY2024/)
@@ -366,7 +367,7 @@ test.describe('002 US2: Company page', () => {
 
     await page.goto(`/companies/${NVDA}?asOf=2024-03-01`);
     const before = row(page, 'Diluted weighted-average shares');
-    await expect(before).toContainText('2.5 B');
+    await expect(before).toContainText('2.49 B');
     await expect(before.getByText('S+')).toHaveCount(0);
   });
 
