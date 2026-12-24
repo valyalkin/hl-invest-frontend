@@ -6,6 +6,8 @@ import type {
   PriceSeries,
   CoverageCompany,
   CoverageCompanyPage,
+  CoverageListing,
+  CoverageListingPage,
   CoverageSummary,
   CompanySummary,
   FactCell,
@@ -414,9 +416,57 @@ export function coverageSummary(
       { factKey: 'revenue', notReported: 0, noMappedLine: 95, failedCheck: 2 },
     ],
     computedAt: '2026-12-13T04:41:07Z',
+    prices: {
+      listings: 1612,
+      withPrices: 1598,
+      tenYearsOrSinceListing: 1590,
+      stale: 2,
+      withGaps: 4,
+      failedBars: 1,
+      corrections30d: 3,
+      splitMismatches: 1,
+      historyLoading: 14,
+      latestTradingDay: '2026-12-18',
+    },
+    fx: { latestRateDate: '2026-12-18', stale: false },
     ...overrides,
   };
 }
+
+export const HALTED_ID = '5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e8f';
+
+export function coverageListing(
+  overrides: Partial<CoverageListing> = {},
+): CoverageListing {
+  return {
+    listingId: '6d7e8f9a-0b1c-4d2e-9f3a-4b5c6d7e8f9a',
+    companyId: HALTED_ID,
+    companyName: 'Halted Industries Inc.',
+    security: { exchange: 'XNYS', ticker: 'HALT' },
+    historyStatus: 'LOADED',
+    firstBarDate: '2007-01-03',
+    lastValidBarDate: '2026-12-04',
+    years: '19.9',
+    gapDays: 10,
+    failedBars: 0,
+    corrections30d: 0,
+    splitMismatch: false,
+    ...overrides,
+  };
+}
+
+export const coverageListingPage = (
+  items: CoverageListing[] = [coverageListing()],
+  totalElements = items.length,
+): CoverageListingPage => ({
+  items,
+  page: {
+    number: 0,
+    size: 50,
+    totalElements,
+    totalPages: Math.ceil(totalElements / 50),
+  },
+});
 
 export const emptyCoverage = (): CoverageSummary =>
   coverageSummary({

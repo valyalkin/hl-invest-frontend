@@ -11,6 +11,8 @@ import {
   type CompanySummaryPage,
   type CoverageCompanyPage,
   type CoverageIssue,
+  type CoverageListingPage,
+  type PriceIssue,
   type CoverageSummary,
   type FactTable,
   type JobRunPage,
@@ -208,6 +210,22 @@ export async function fetchCoverageCompanies(
   return read<CoverageCompanyPage>(
     '/data-status',
     `/api/v1/coverage/companies?${params.toString()}`,
+  );
+}
+
+/** Live listings with one price-data issue (GET /api/v1/coverage/listings, 003 US5). */
+export async function fetchCoverageListings(
+  issue: PriceIssue,
+  page = 0,
+): Promise<CoverageListingPage> {
+  const params = new URLSearchParams({
+    issue,
+    page: String(page),
+    size: String(COVERAGE_PAGE_SIZE),
+  });
+  return read<CoverageListingPage>(
+    '/data-status',
+    `/api/v1/coverage/listings?${params.toString()}`,
   );
 }
 

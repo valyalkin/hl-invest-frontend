@@ -176,6 +176,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coverage/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Live listings with a given price-data issue */
+        get: operations["listCoverageListings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coverage/companies": {
         parameters: {
             query?: never;
@@ -639,6 +656,10 @@ export interface components {
             gapsByFact: components["schemas"]["FactGapCount"][];
             /** Format: date-time */
             computedAt?: string | null;
+            /** @description 003: price coverage over the live listings of active companies */
+            prices?: components["schemas"]["PriceCoverage"];
+            /** @description 003: how current the ECB rates are */
+            fx?: components["schemas"]["FxCoverage"];
         };
         FactGapCount: {
             /** @example interest_expense */
@@ -649,6 +670,74 @@ export interface components {
             noMappedLine: number;
             /** Format: int32 */
             failedCheck: number;
+        };
+        FxCoverage: {
+            /** Format: date */
+            latestRateDate: string | null;
+            /** @description No ECB rate in the last 5 days: base-currency amounts show as unavailable */
+            stale: boolean;
+        };
+        PriceCoverage: {
+            /** Format: int32 */
+            listings: number;
+            /**
+             * Format: int32
+             * @description History loaded, with at least one bar
+             */
+            withPrices: number;
+            /**
+             * Format: int32
+             * @description At least 10 years of bars, or every bar since the class first traded
+             */
+            tenYearsOrSinceListing: number;
+            /**
+             * Format: int32
+             * @description Last valid bar more than 3 trading days behind the latest trading day
+             */
+            stale: number;
+            /** Format: int32 */
+            withGaps: number;
+            /** Format: int32 */
+            failedBars: number;
+            /** Format: int32 */
+            corrections30d: number;
+            /** Format: int32 */
+            splitMismatches: number;
+            /** Format: int32 */
+            historyLoading: number;
+            /** Format: date */
+            latestTradingDay: string | null;
+        };
+        CoverageListing: {
+            /** Format: uuid */
+            listingId: string;
+            /** Format: uuid */
+            companyId: string;
+            /** @example Example Holdings Corp */
+            companyName: string;
+            security: components["schemas"]["Security"];
+            /** @enum {string} */
+            historyStatus: "LOADING" | "LOADED" | "NOT_IN_PRICE_PROVIDER";
+            /** Format: date */
+            firstBarDate: string | null;
+            /** Format: date */
+            lastValidBarDate: string | null;
+            /**
+             * @description Years of bars, 1 decimal
+             * @example 19.9
+             */
+            years: string | null;
+            /** Format: int32 */
+            gapDays: number;
+            /** Format: int32 */
+            failedBars: number;
+            /** Format: int32 */
+            corrections30d: number;
+            splitMismatch: boolean;
+        };
+        CoverageListingPage: {
+            items: components["schemas"]["CoverageListing"][];
+            page: components["schemas"]["PageMetadata"];
         };
         CoverageCompany: {
             /** Format: uuid */
@@ -1665,6 +1754,37 @@ export interface operations {
                     "application/json": components["schemas"]["CoverageSummary"];
                 };
             };
+            401: components["responses"]["Unauthenticated"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listCoverageListings: {
+        parameters: {
+            query: {
+                issue: "STALE" | "GAPS" | "FAILED_BARS" | "CORRECTIONS" | "SPLIT_MISMATCH" | "HISTORY_LOADING" | "NOT_IN_PRICE_PROVIDER" | "SYMBOL_PENDING";
+                /** @description Zero-based page index */
+                page?: number;
+                /** @description Page size */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page, ordered by company name, then ticker */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverageListingPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

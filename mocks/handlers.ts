@@ -3,6 +3,7 @@ import {
   companyDetail,
   companyPage,
   coverageCompanyPage,
+  coverageListingPage,
   coverageSummary,
   factTable,
   jobRunPage,
@@ -38,6 +39,9 @@ export const handlers: RequestHandler[] = [
   http.get(`${API}/coverage`, () => HttpResponse.json(coverageSummary())),
   http.get(`${API}/coverage/companies`, () =>
     HttpResponse.json(coverageCompanyPage()),
+  ),
+  http.get(`${API}/coverage/listings`, () =>
+    HttpResponse.json(coverageListingPage()),
   ),
   http.get(`${API}/universe-changes`, () =>
     HttpResponse.json(universeChangePage()),

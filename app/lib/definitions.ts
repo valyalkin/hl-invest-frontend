@@ -1,4 +1,4 @@
-import type { components } from '@/app/lib/api-schema';
+import type { components, operations } from '@/app/lib/api-schema';
 
 /** One invalid field from a problem's `errors` array. */
 export type FieldError = {
@@ -161,6 +161,26 @@ export const UNIVERSE_CHANGE_KINDS = [
   'PRIMARY_CHANGED',
 ] as const satisfies readonly UniverseChangeKind[];
 export type CoverageIssue = Schemas['CoverageIssue'];
+
+// 003 US5: price and FX coverage.
+export type PriceCoverage = Schemas['PriceCoverage'];
+export type FxCoverage = Schemas['FxCoverage'];
+export type CoverageListing = Schemas['CoverageListing'];
+export type CoverageListingPage = Schemas['CoverageListingPage'];
+export type PriceIssue =
+  operations['listCoverageListings']['parameters']['query']['issue'];
+/** The price-coverage tabs, in display order. */
+export const PRICE_ISSUES = [
+  'STALE',
+  'GAPS',
+  'FAILED_BARS',
+  'CORRECTIONS',
+  'SPLIT_MISMATCH',
+  'HISTORY_LOADING',
+  'NOT_IN_PRICE_PROVIDER',
+  'SYMBOL_PENDING',
+] as const satisfies readonly PriceIssue[];
+export type OutcomeDetail = NonNullable<Schemas['JobRun']['outcomeDetail']>;
 
 /** The drill-down tabs, in display order. */
 export const COVERAGE_ISSUES: readonly CoverageIssue[] = [

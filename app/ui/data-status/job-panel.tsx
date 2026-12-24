@@ -1,4 +1,4 @@
-import type { JobRun, JobStatus } from '@/app/lib/definitions';
+import type { JobRun, JobStatus, OutcomeDetail } from '@/app/lib/definitions';
 import {
   formatDuration,
   jobDisplayState,
@@ -34,6 +34,13 @@ function Counts({ run }: { run: JobRun }) {
     </>
   );
 }
+
+/** Why a succeeded run stopped early or warned (003 FR-026, FR-027, SC-012). */
+export const OUTCOME_TEXT: Record<OutcomeDetail, string> = {
+  BUDGET_REACHED: 'Stopped at the daily call budget: continues next run',
+  NO_PROVIDER_KEY: 'No price provider key: market data unavailable',
+  OVER_HALF_BUDGET: 'Used more than half of the daily call budget',
+};
 
 /** One job's current state (contracts/web-routes.md "Data status: display rules"). */
 export default function JobPanel({ job }: { job: JobStatus }) {
@@ -77,8 +84,19 @@ export default function JobPanel({ job }: { job: JobStatus }) {
           {run.ruleSetVersion ? (
             <Fact label="Rules">{run.ruleSetVersion}</Fact>
           ) : null}
+          {state.showFinish && run.providerCalls != null ? (
+            <Fact label="Provider calls">
+              {run.providerCalls.toLocaleString('en-US')}
+            </Fact>
+          ) : null}
         </dl>
       )}
+
+      {run?.status === 'SUCCEEDED' && run.outcomeDetail ? (
+        <p className="mt-4 rounded-lg bg-warn-tint px-4 py-2 text-sm text-warn">
+          {OUTCOME_TEXT[run.outcomeDetail]}
+        </p>
+      ) : null}
 
       {state.failureReason ? (
         <p className="mt-4 rounded-lg bg-error-tint px-4 py-2 text-sm text-error">
