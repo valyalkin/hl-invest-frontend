@@ -1,4 +1,4 @@
-import type { components } from '@/app/lib/api-schema';
+import type { components, operations } from '@/app/lib/api-schema';
 
 /** One invalid field from a problem's `errors` array. */
 export type FieldError = {
@@ -67,6 +67,10 @@ export type ProfileNames = Pick<UserProfile, 'displayName' | 'email'>;
 
 /** The scheduled jobs on the Data status page (contracts/openapi.yaml). Generated, never hand-written. */
 export type BaseCurrency = Schemas['BaseCurrency'];
+export const BASE_CURRENCIES = [
+  'USD',
+  'CAD',
+] as const satisfies readonly BaseCurrency[];
 export type JobStatus = Schemas['JobStatus'];
 export type JobStatusPage = Schemas['JobStatusPage'];
 export type JobRun = Schemas['JobRun'];
@@ -88,6 +92,12 @@ export const COMPANY_SORTS = [
   'name,desc',
   'publicFloat,desc',
   'publicFloat,asc',
+  'drawdown,asc',
+  'drawdown,desc',
+  'marketCap,desc',
+  'marketCap,asc',
+  'enterpriseValue,desc',
+  'enterpriseValue,asc',
 ] as const;
 export type CompanySort = (typeof COMPANY_SORTS)[number];
 
@@ -114,12 +124,63 @@ export type FactGap = Schemas['FactGap'];
 export type MetricDefinition = Schemas['MetricDefinition'];
 export type MetricPage = Schemas['MetricPage'];
 
+/** Prices and market measures (003 US1). Generated, never hand-written. */
+export type MarketSnapshot = Schemas['MarketSnapshot'];
+export type EnterpriseValue = Schemas['EnterpriseValue'];
+export type Converted = Schemas['Converted'];
+export type ConvertedMoney = Schemas['ConvertedMoney'];
+export type ListingMeasures = Schemas['ListingMeasures'];
+export type CompanyMarketMeasures = Schemas['CompanyMarketMeasures'];
+export type PriceSeries = Schemas['PriceSeries'];
+export type PricePoint = Schemas['PricePoint'];
+export type SplitEvent = Schemas['SplitEvent'];
+
+export const PRICE_RANGES = ['1Y', '5Y', '10Y', 'MAX'] as const;
+export type PriceRange = (typeof PRICE_RANGES)[number];
+export const PRICE_BASES = ['ADJUSTED', 'AS_TRADED'] as const;
+export type PriceBasis = (typeof PRICE_BASES)[number];
+
 /** Coverage on Data status (002 US3). Generated, never hand-written. */
 export type CoverageSummary = Schemas['CoverageSummary'];
 export type FactGapCount = Schemas['FactGapCount'];
 export type CoverageCompany = Schemas['CoverageCompany'];
 export type CoverageCompanyPage = Schemas['CoverageCompanyPage'];
+
+// 003 US2: share classes and the universe review list.
+export type PrimaryChange = Schemas['PrimaryChange'];
+export type UniverseChange = Schemas['UniverseChange'];
+export type UniverseChangePage = Schemas['UniverseChangePage'];
+export type UniverseChangeKind = Schemas['UniverseChangeKind'];
+export const UNIVERSE_CHANGE_KINDS = [
+  'ADMITTED',
+  'NOT_ADMITTED',
+  'KEPT_BELOW_SIZE',
+  'KEPT_BELOW_LIQUIDITY',
+  'DROPPED',
+  'REACTIVATED',
+  'PRIMARY_CHANGED',
+] as const satisfies readonly UniverseChangeKind[];
 export type CoverageIssue = Schemas['CoverageIssue'];
+
+// 003 US5: price and FX coverage.
+export type PriceCoverage = Schemas['PriceCoverage'];
+export type FxCoverage = Schemas['FxCoverage'];
+export type CoverageListing = Schemas['CoverageListing'];
+export type CoverageListingPage = Schemas['CoverageListingPage'];
+export type PriceIssue =
+  operations['listCoverageListings']['parameters']['query']['issue'];
+/** The price-coverage tabs, in display order. */
+export const PRICE_ISSUES = [
+  'STALE',
+  'GAPS',
+  'FAILED_BARS',
+  'CORRECTIONS',
+  'SPLIT_MISMATCH',
+  'HISTORY_LOADING',
+  'NOT_IN_PRICE_PROVIDER',
+  'SYMBOL_PENDING',
+] as const satisfies readonly PriceIssue[];
+export type OutcomeDetail = NonNullable<Schemas['JobRun']['outcomeDetail']>;
 
 /** The drill-down tabs, in display order. */
 export const COVERAGE_ISSUES: readonly CoverageIssue[] = [

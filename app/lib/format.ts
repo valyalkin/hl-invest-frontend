@@ -191,10 +191,44 @@ const INACTIVE_REASONS: Record<InactiveReason, string> = {
   NOT_A_10K_FILER: 'No longer files a 10-K',
   NO_RECENT_ANNUAL_REPORT: 'No recent annual report',
   EXCLUDED_TYPE: 'Excluded company type',
+  BELOW_LIQUIDITY_THRESHOLD: 'Below liquidity threshold',
 };
 
 export function inactiveReasonLabel(reason: InactiveReason): string {
   return INACTIVE_REASONS[reason];
+}
+
+/** U+2212, the minus sign (not a hyphen). */
+const MINUS = '\u2212';
+
+/**
+ * A decimal fraction as a percentage with 1 decimal and a real minus sign: "-0.321456" → "−32.1%"
+ * (web-routes.md "Formatting"). Never colour only, so the sign is always written.
+ */
+export function formatRatioPercent(ratio: string): string {
+  const value = Number(ratio);
+  if (!Number.isFinite(value)) {
+    return ratio;
+  }
+  const percent = (Math.abs(value) * 100).toFixed(1);
+  return value < 0 && percent !== '0.0' ? `${MINUS}${percent}%` : `${percent}%`;
+}
+
+/** A price with 2 decimals, or 4 under 1.00: "129.04", "0.4512". Display only. */
+export function formatPrice(amount: string): string {
+  const value = Number(amount);
+  if (!Number.isFinite(value)) {
+    return amount;
+  }
+  return value.toFixed(Math.abs(value) < 1 ? 4 : 2);
+}
+
+/** "US$129.04" for USD, else "129.04 EUR". */
+export function formatMoneyPrice(money: Money): string {
+  const price = formatPrice(money.amount);
+  return money.currency === 'USD'
+    ? `US$${price}`
+    : `${price} ${money.currency}`;
 }
 
 /** "2024-06-28" → "28 Jun 2024", read as a calendar date (no time zone shift). */

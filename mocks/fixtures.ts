@@ -1,7 +1,13 @@
 import type {
   CompanyDetail,
+  CompanyMarketMeasures,
+  EnterpriseValue,
+  MarketSnapshot,
+  PriceSeries,
   CoverageCompany,
   CoverageCompanyPage,
+  CoverageListing,
+  CoverageListingPage,
   CoverageSummary,
   CompanySummary,
   FactCell,
@@ -14,6 +20,8 @@ import type {
   JobRunPage,
   JobStatus,
   JobStatusPage,
+  UniverseChange,
+  UniverseChangePage,
   UserProfile,
 } from '@/app/lib/definitions';
 
@@ -40,6 +48,8 @@ export function run(overrides: Partial<JobRun> = {}): JobRun {
     counts: { fetched: 0, rejected: 0, written: 0 },
     failureReason: null,
     workerVersion: '12-a1b2c3d',
+    outcomeDetail: null,
+    providerCalls: null,
     ...overrides,
   };
 }
@@ -406,9 +416,57 @@ export function coverageSummary(
       { factKey: 'revenue', notReported: 0, noMappedLine: 95, failedCheck: 2 },
     ],
     computedAt: '2026-12-13T04:41:07Z',
+    prices: {
+      listings: 1612,
+      withPrices: 1598,
+      tenYearsOrSinceListing: 1590,
+      stale: 2,
+      withGaps: 4,
+      failedBars: 1,
+      corrections30d: 3,
+      splitMismatches: 1,
+      historyLoading: 14,
+      latestTradingDay: '2026-12-18',
+    },
+    fx: { latestRateDate: '2026-12-18', stale: false },
     ...overrides,
   };
 }
+
+export const HALTED_ID = '5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e8f';
+
+export function coverageListing(
+  overrides: Partial<CoverageListing> = {},
+): CoverageListing {
+  return {
+    listingId: '6d7e8f9a-0b1c-4d2e-9f3a-4b5c6d7e8f9a',
+    companyId: HALTED_ID,
+    companyName: 'Halted Industries Inc.',
+    security: { exchange: 'XNYS', ticker: 'HALT' },
+    historyStatus: 'LOADED',
+    firstBarDate: '2007-01-03',
+    lastValidBarDate: '2026-12-04',
+    years: '19.9',
+    gapDays: 10,
+    failedBars: 0,
+    corrections30d: 0,
+    splitMismatch: false,
+    ...overrides,
+  };
+}
+
+export const coverageListingPage = (
+  items: CoverageListing[] = [coverageListing()],
+  totalElements = items.length,
+): CoverageListingPage => ({
+  items,
+  page: {
+    number: 0,
+    size: 50,
+    totalElements,
+    totalPages: Math.ceil(totalElements / 50),
+  },
+});
 
 export const emptyCoverage = (): CoverageSummary =>
   coverageSummary({
@@ -449,5 +507,197 @@ export const coverageCompanyPage = (
     size: 50,
     totalElements,
     totalPages: Math.ceil(totalElements / 50),
+  },
+});
+
+/** Apple's primary listing, as in companyDetail(). */
+export const AAPL_LISTING_ID = '0d3f1e2a-5b6c-4d7e-8f90-1a2b3c4d5e6f';
+
+export function enterpriseValue(
+  overrides: Partial<EnterpriseValue> = {},
+): EnterpriseValue {
+  return {
+    status: 'VALUE',
+    value: { amount: '3125600000000.00', currency: 'USD' },
+    reason: null,
+    totalDebt: { amount: '96700000000.00', currency: 'USD' },
+    cash: { amount: '29900000000.00', currency: 'USD' },
+    debtFiscalYear: 2024,
+    cashFiscalYear: 2024,
+    note: 'Excludes operating leases, preferred equity and minority interests',
+    ...overrides,
+  };
+}
+
+/** The Companies list's `market` (company_market_latest). */
+export function marketSnapshot(
+  overrides: Partial<MarketSnapshot> = {},
+): MarketSnapshot {
+  return {
+    tradeDate: '2026-12-21',
+    close: { amount: '210.540000', currency: 'USD' },
+    drawdown: '-0.321456',
+    high52w: { amount: '310.270000', currency: 'USD' },
+    high52wDate: '2026-02-10',
+    highWindow: 'FULL',
+    marketCap: { amount: '3058800000000.00', currency: 'USD' },
+    marketCapPartial: false,
+    marketCapAssumed: false,
+    enterpriseValue: enterpriseValue(),
+    adtv: { amount: '11200000000.00', currency: 'USD' },
+    stale: false,
+    source: 'EODHD',
+    retrievedAt: '2026-12-22T01:42:10Z',
+    rulesVersion: 'market-rules@1.0.0',
+    ...overrides,
+  };
+}
+
+/** GET /companies/{id}/market-measures for Apple today. */
+export function marketMeasures(
+  overrides: Partial<CompanyMarketMeasures> = {},
+): CompanyMarketMeasures {
+  return {
+    companyId: APPLE_ID,
+    asOf: '2026-12-22',
+    tradeDate: '2026-12-21',
+    listings: [
+      {
+        listingId: AAPL_LISTING_ID,
+        security: { exchange: 'XNAS', ticker: 'AAPL' },
+        primary: true,
+        tradeDate: '2026-12-21',
+        close: { amount: '210.540000', currency: 'USD' },
+        drawdown: '-0.321456',
+        high52w: { amount: '310.270000', currency: 'USD' },
+        high52wDate: '2026-02-10',
+        highWindow: 'FULL',
+        adtv: { amount: '11200000000.00', currency: 'USD' },
+        rulesVersion: 'market-rules@1.0.0',
+      },
+    ],
+    marketCap: { amount: '3058800000000.00', currency: 'USD' },
+    marketCapPartial: false,
+    missingClasses: [],
+    assumedClasses: [],
+    sharesAsOf: '2024-10-18',
+    enterpriseValue: enterpriseValue(),
+    stale: false,
+    rulesVersion: 'market-rules@1.0.0',
+    note: null,
+    ...overrides,
+  };
+}
+
+/** GET /listings/{id}/prices: Apple around its 2020-08-31 4:1 split, adjusted. */
+export function priceSeries(overrides: Partial<PriceSeries> = {}): PriceSeries {
+  return {
+    listingId: AAPL_LISTING_ID,
+    security: { exchange: 'XNAS', ticker: 'AAPL' },
+    currency: 'USD',
+    basis: 'ADJUSTED',
+    basisDate: '2020-12-31',
+    range: '1Y',
+    points: [
+      { date: '2020-08-27', close: '125.010000' },
+      { date: '2020-08-28', close: '124.807500' },
+      { date: '2020-08-31', close: '129.040000' },
+      { date: '2020-12-28', close: '136.690000' },
+      { date: '2020-12-31', close: '132.690000' },
+    ],
+    splits: [{ effectiveDate: '2020-08-31', ratio: '4:1' }],
+    high52w: '136.690000',
+    high52wDate: '2020-12-28',
+    excludedBars: 0,
+    source: 'EODHD',
+    retrievedAt: '2026-12-22T01:42:10Z',
+    ...overrides,
+  };
+}
+
+/** Alphabet's two listed classes (003 US2): GOOGL primary by trading, GOOG still loading. */
+export const GOOGL_LISTING_ID = '1e2f3a4b-5c6d-4e7f-8091-a2b3c4d5e6f7';
+export const GOOG_LISTING_ID = '2f3a4b5c-6d7e-4f80-91a2-b3c4d5e6f708';
+
+const ALPHABET_SWITCH = {
+  changedOn: '2026-12-14',
+  previousSecurity: { exchange: 'XNAS' as const, ticker: 'GOOG' },
+  newSecurity: { exchange: 'XNAS' as const, ticker: 'GOOGL' },
+  previousAdtv: { amount: '2800000000.00', currency: 'USD' },
+  newAdtv: { amount: '3100000000.00', currency: 'USD' },
+};
+
+export function alphabetListings(): CompanyDetail['listingDetails'] {
+  return [
+    {
+      id: GOOGL_LISTING_ID,
+      security: { exchange: 'XNAS', ticker: 'GOOGL' },
+      currency: 'USD',
+      primary: true,
+      listedFrom: '2007-01-03',
+      delistedOn: null,
+      formerTickers: [],
+      securityType: 'COMMON_STOCK',
+      shareClass: 'Class A',
+      latestClose: { amount: '172.500000', currency: 'USD' },
+      latestCloseDate: '2026-12-18',
+      adtv: { amount: '3100000000.00', currency: 'USD' },
+      adtvAsOf: '2026-12-18',
+      adtvRulesVersion: 'market-rules@1.0.0',
+      primaryReason: 'MOST_TRADED',
+      historyStatus: 'LOADED',
+      primaryHistory: [ALPHABET_SWITCH],
+    },
+    {
+      id: GOOG_LISTING_ID,
+      security: { exchange: 'XNAS', ticker: 'GOOG' },
+      currency: 'USD',
+      primary: false,
+      listedFrom: '2014-04-03',
+      delistedOn: null,
+      formerTickers: [],
+      securityType: 'COMMON_STOCK',
+      shareClass: 'Class C',
+      latestClose: null,
+      latestCloseDate: null,
+      adtv: null,
+      adtvAsOf: null,
+      adtvRulesVersion: null,
+      primaryReason: 'SEC_FIRST_LISTED',
+      historyStatus: 'LOADING',
+      primaryHistory: [ALPHABET_SWITCH],
+    },
+  ];
+}
+
+export const UNIVERSE_RUN_ID = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+
+export function universeChange(
+  overrides: Partial<UniverseChange> = {},
+): UniverseChange {
+  return {
+    cik: 1742924,
+    companyId: null,
+    name: 'The Real Brokerage Inc.',
+    kind: 'NOT_ADMITTED',
+    rule: 'LIQUIDITY',
+    measuredValue: { amount: '8412345.50', currency: 'USD' },
+    threshold: { amount: '10000000.00', currency: 'USD' },
+    belowSince: null,
+    ...overrides,
+  };
+}
+
+export const universeChangePage = (
+  items: UniverseChange[] = [universeChange()],
+  jobRunId: string | null = UNIVERSE_RUN_ID,
+): UniverseChangePage => ({
+  jobRunId,
+  items,
+  page: {
+    number: 0,
+    size: 100,
+    totalElements: items.length,
+    totalPages: items.length ? 1 : 0,
   },
 });

@@ -5,6 +5,7 @@ import {
   inactiveReasonLabel,
   scorecardLabel,
 } from '@/app/lib/format';
+import KeptNotes from '@/app/ui/companies/kept-notes';
 
 const badge =
   'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1';
@@ -110,9 +111,7 @@ export default function CompanyHeader({ company }: { company: CompanyDetail }) {
           ) : (
             'Size unknown'
           )}
-          {company.sizeBuffer && (
-            <span className="text-warn"> · Below size threshold (kept)</span>
-          )}
+          <KeptNotes company={company} className="text-warn" />
         </dd>
         <dt className="text-muted">Filings</dt>
         <dd>

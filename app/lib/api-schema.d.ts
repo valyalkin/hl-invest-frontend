@@ -55,6 +55,30 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Change the caller's settings (base currency)
+         * @description Partial update of the caller's own record, identified only by the token's `sub`. `baseCurrency` USD or CAD; amounts in the company header and the list are then also shown converted (003 FR-019).
+         */
+        patch: operations["updateMyProfile"];
+        trace?: never;
+    };
+    "/api/v1/universe-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The review list of one universe run
+         * @description Defaults to the latest succeeded `universe-refresh` run. Paginated, ordered by kind then name. A never-admitted company has a null `companyId`: it is not in the Companies list.
+         */
+        get: operations["listUniverseChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -70,6 +94,26 @@ export interface paths {
          * @description The Metrics guide, ordered by statement group then `sortOrder`. Paginated like every collection; the list is under 100 entries, so the default page (100) returns all of it.
          */
         get: operations["listMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/listings/{listingId}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daily closing prices of one listing for a chart
+         * @description Valid bars only (bars that failed a check are left out and counted in `excludedBars`). `basis=ADJUSTED` puts every close on the share basis of `asOf` using the splits effective by then; `AS_TRADED` returns prices as printed. A bounded resource, not a paginated collection: the points of one chart, capped by `range` (at most 6,000).
+         */
+        get: operations["getListingPrices"];
         put?: never;
         post?: never;
         delete?: never;
@@ -132,6 +176,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coverage/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Live listings with a given price-data issue */
+        get: operations["listCoverageListings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coverage/companies": {
         parameters: {
             query?: never;
@@ -158,7 +219,7 @@ export interface paths {
         };
         /**
          * List companies in the universe
-         * @description Paginated. Defaults to active companies sorted by name. `q` matches, case-insensitively, part of the company name, a current ticker or a former ticker.
+         * @description Paginated. Defaults to active companies sorted by name, never by drawdown (003 FR-020). `q` matches, case-insensitively, part of the company name, a current ticker or a former ticker. Every item carries `market` (null before prices are loaded); items without the sorted value come last.
          */
         get: operations["listCompanies"];
         put?: never;
@@ -178,6 +239,26 @@ export interface paths {
         };
         /** One company's details */
         get: operations["getCompany"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/market-measures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Price, drawdown, market cap and EV of a company on a trading day
+         * @description The stored measures for the latest trading day on or before `asOf` (default: today): what the system showed then (FR-007a). Prices are taken by trading date; `note` says so when `asOf` is in the past. One entry per live listing, primary first. `stale` is true when the last valid price is more than 3 trading days old.
+         */
+        get: operations["getCompanyMarketMeasures"];
         put?: never;
         post?: never;
         delete?: never;
@@ -271,7 +352,9 @@ export interface components {
         /** @enum {string} */
         CompanyStatus: "ACTIVE" | "INACTIVE";
         /** @enum {string} */
-        InactiveReason: "NOT_LISTED" | "BELOW_SIZE_THRESHOLD" | "NOT_A_10K_FILER" | "NO_RECENT_ANNUAL_REPORT" | "EXCLUDED_TYPE";
+        InactiveReason: "NOT_LISTED" | "BELOW_SIZE_THRESHOLD" | "NOT_A_10K_FILER" | "NO_RECENT_ANNUAL_REPORT" | "EXCLUDED_TYPE" | "BELOW_LIQUIDITY_THRESHOLD";
+        /** @enum {string} */
+        UniverseChangeKind: "ADMITTED" | "NOT_ADMITTED" | "KEPT_BELOW_SIZE" | "KEPT_BELOW_LIQUIDITY" | "DROPPED" | "REACTIVATED" | "PRIMARY_CHANGED";
         /** @enum {string} */
         CoverageIssue: "SHORT_HISTORY" | "GAPS" | "STALE" | "SIZE_UNKNOWN";
         UserProfile: {
@@ -313,25 +396,56 @@ export interface components {
              */
             lastSeenAt: string;
         };
-        MetricDefinition: {
-            /** @example interest_expense */
-            key: string;
+        UserSettingsPatch: {
+            /**
+             * @example CAD
+             * @enum {string|null}
+             */
+            baseCurrency: "USD" | "CAD" | null;
+        };
+        UniverseChange: {
+            /**
+             * Format: int32
+             * @description SEC Central Index Key
+             * @example 1652044
+             */
+            cik: number;
+            /**
+             * Format: uuid
+             * @description Null for a never-admitted company
+             */
+            companyId?: string | null;
             name: string;
             /** @enum {string} */
-            statementGroup: "INCOME_STATEMENT" | "BALANCE_SHEET" | "CASH_FLOW" | "SHARES" | "FINANCIALS" | "REIT";
-            /** Format: int32 */
-            sortOrder: number;
-            shortMeaning: string;
-            explanation: string;
-            feeds: string;
-            scorecards: components["schemas"]["ScorecardModel"][];
-            /** @enum {string} */
-            unitKind: "MONEY" | "SHARES" | "PER_SHARE";
-            optional: boolean;
+            kind: components["schemas"]["UniverseChangeKind"];
+            /** @enum {string|null} */
+            rule?: "SIZE_MARKET_CAP" | "SIZE_PUBLIC_FLOAT" | "LIQUIDITY" | "PRIMARY_MOST_TRADED" | null;
+            /** @description What the rule measured, USD */
+            measuredValue?: components["schemas"]["Money"] | null;
+            threshold?: components["schemas"]["Money"] | null;
+            /**
+             * Format: date
+             * @description For the KEPT_* and DROPPED kinds
+             */
+            belowSince?: string | null;
         };
-        MetricPage: {
-            items: components["schemas"]["MetricDefinition"][];
+        UniverseChangePage: {
+            /**
+             * Format: uuid
+             * @description The universe run listed; null before the first succeeded run
+             */
+            jobRunId: string | null;
+            items: components["schemas"]["UniverseChange"][];
             page: components["schemas"]["PageMetadata"];
+        };
+        Money: {
+            /**
+             * @description Exact decimal
+             * @example 2628553000000.00
+             */
+            amount: string;
+            /** @example USD */
+            currency: string;
         };
         PageMetadata: {
             /**
@@ -354,6 +468,68 @@ export interface components {
              * @example 1
              */
             totalPages: number;
+        };
+        MetricDefinition: {
+            /** @example interest_expense */
+            key: string;
+            name: string;
+            /** @enum {string} */
+            statementGroup: "INCOME_STATEMENT" | "BALANCE_SHEET" | "CASH_FLOW" | "SHARES" | "FINANCIALS" | "REIT" | "MARKET";
+            /** Format: int32 */
+            sortOrder: number;
+            shortMeaning: string;
+            explanation: string;
+            feeds: string;
+            scorecards: components["schemas"]["ScorecardModel"][];
+            /** @enum {string} */
+            unitKind: "MONEY" | "SHARES" | "PER_SHARE" | "PRICE" | "RATIO";
+            optional: boolean;
+        };
+        MetricPage: {
+            items: components["schemas"]["MetricDefinition"][];
+            page: components["schemas"]["PageMetadata"];
+        };
+        PricePoint: {
+            /** Format: date */
+            date: string;
+            /** @example 129.040000 */
+            close: string;
+        };
+        PriceSeries: {
+            /** Format: uuid */
+            listingId: string;
+            security: components["schemas"]["Security"];
+            /** @example USD */
+            currency: string;
+            /** @enum {string} */
+            basis: "ADJUSTED" | "AS_TRADED";
+            /** Format: date */
+            basisDate: string;
+            /** @enum {string} */
+            range: "1Y" | "5Y" | "10Y" | "MAX";
+            points: components["schemas"]["PricePoint"][];
+            splits: components["schemas"]["SplitEvent"][];
+            high52w: string | null;
+            /** Format: date */
+            high52wDate: string | null;
+            /** Format: int32 */
+            excludedBars: number;
+            /** @enum {string} */
+            source: "EODHD";
+            /** Format: date-time */
+            retrievedAt: string | null;
+        };
+        Security: {
+            /** @enum {string} */
+            exchange: components["schemas"]["ExchangeMic"];
+            /** @example AAPL */
+            ticker: string;
+        };
+        SplitEvent: {
+            /** Format: date */
+            effectiveDate: string;
+            /** @example 4:1 */
+            ratio: string;
         };
         JobRun: {
             /**
@@ -393,6 +569,17 @@ export interface components {
              * @example universe-rules@1.0.0
              */
             ruleSetVersion?: string | null;
+            /**
+             * @description Why a `SUCCEEDED` run stopped early or warned: the call budget ran out (`BUDGET_REACHED`, the next run continues), no provider key (`NO_PROVIDER_KEY`), or a daily run spent more than half the budget (`OVER_HALF_BUDGET`). Null otherwise
+             * @enum {string|null}
+             */
+            outcomeDetail: "BUDGET_REACHED" | "NO_PROVIDER_KEY" | "OVER_HALF_BUDGET" | null;
+            /**
+             * Format: int32
+             * @description Calls charged by a paid data provider; null for jobs that make none
+             * @example 700
+             */
+            providerCalls: number | null;
         };
         JobStatus: {
             /**
@@ -469,6 +656,10 @@ export interface components {
             gapsByFact: components["schemas"]["FactGapCount"][];
             /** Format: date-time */
             computedAt?: string | null;
+            /** @description 003: price coverage over the live listings of active companies */
+            prices?: components["schemas"]["PriceCoverage"];
+            /** @description 003: how current the ECB rates are */
+            fx?: components["schemas"]["FxCoverage"];
         };
         FactGapCount: {
             /** @example interest_expense */
@@ -479,6 +670,74 @@ export interface components {
             noMappedLine: number;
             /** Format: int32 */
             failedCheck: number;
+        };
+        FxCoverage: {
+            /** Format: date */
+            latestRateDate: string | null;
+            /** @description No ECB rate in the last 5 days: base-currency amounts show as unavailable */
+            stale: boolean;
+        };
+        PriceCoverage: {
+            /** Format: int32 */
+            listings: number;
+            /**
+             * Format: int32
+             * @description History loaded, with at least one bar
+             */
+            withPrices: number;
+            /**
+             * Format: int32
+             * @description At least 10 years of bars, or every bar since the class first traded
+             */
+            tenYearsOrSinceListing: number;
+            /**
+             * Format: int32
+             * @description Last valid bar more than 3 trading days behind the latest trading day
+             */
+            stale: number;
+            /** Format: int32 */
+            withGaps: number;
+            /** Format: int32 */
+            failedBars: number;
+            /** Format: int32 */
+            corrections30d: number;
+            /** Format: int32 */
+            splitMismatches: number;
+            /** Format: int32 */
+            historyLoading: number;
+            /** Format: date */
+            latestTradingDay: string | null;
+        };
+        CoverageListing: {
+            /** Format: uuid */
+            listingId: string;
+            /** Format: uuid */
+            companyId: string;
+            /** @example Example Holdings Corp */
+            companyName: string;
+            security: components["schemas"]["Security"];
+            /** @enum {string} */
+            historyStatus: "LOADING" | "LOADED" | "NOT_IN_PRICE_PROVIDER";
+            /** Format: date */
+            firstBarDate: string | null;
+            /** Format: date */
+            lastValidBarDate: string | null;
+            /**
+             * @description Years of bars, 1 decimal
+             * @example 19.9
+             */
+            years: string | null;
+            /** Format: int32 */
+            gapDays: number;
+            /** Format: int32 */
+            failedBars: number;
+            /** Format: int32 */
+            corrections30d: number;
+            splitMismatch: boolean;
+        };
+        CoverageListingPage: {
+            items: components["schemas"]["CoverageListing"][];
+            page: components["schemas"]["PageMetadata"];
         };
         CoverageCompany: {
             /** Format: uuid */
@@ -504,12 +763,6 @@ export interface components {
         CoverageCompanyPage: {
             items: components["schemas"]["CoverageCompany"][];
             page: components["schemas"]["PageMetadata"];
-        };
-        Security: {
-            /** @enum {string} */
-            exchange: components["schemas"]["ExchangeMic"];
-            /** @example AAPL */
-            ticker: string;
         };
         CompanySummary: {
             /**
@@ -553,19 +806,97 @@ export interface components {
             inactiveReason?: components["schemas"]["InactiveReason"] | null;
             /** Format: date */
             inactiveSince?: string | null;
+            /** @description Latest market measures (003); null before prices are loaded */
+            market?: components["schemas"]["MarketSnapshot"] | null;
+            /**
+             * @description What the size rule measured on the latest universe run (003)
+             * @enum {string}
+             */
+            sizeMeasure?: "MARKET_CAP" | "PUBLIC_FLOAT";
+            /** @description Active, below the liquidity threshold, kept by the 3-month rule (003) */
+            liquidityBuffer?: boolean;
+            /**
+             * Format: date
+             * @description First run below the size or liquidity threshold (003); null when neither
+             */
+            belowSince?: string | null;
         };
         CompanySummaryPage: {
             items: components["schemas"]["CompanySummary"][];
             page: components["schemas"]["PageMetadata"];
         };
-        Money: {
-            /**
-             * @description Exact decimal
-             * @example 2628553000000.00
-             */
+        /** @description Latest market measures of a company (primary listing) */
+        MarketSnapshot: {
+            /** Format: date */
+            tradeDate: string;
+            close: components["schemas"]["Money"];
+            /** @description Decimal fraction, e.g. -0.321456 for -32.15% */
+            drawdown: string;
+            high52w: components["schemas"]["Money"];
+            /** Format: date */
+            high52wDate: string;
+            /** @enum {string} */
+            highWindow: "FULL" | "SINCE_LISTING";
+            marketCap: components["schemas"]["Money"] | null;
+            marketCapPartial: boolean;
+            /** @description Includes unlisted classes valued at the listed close, one for one */
+            marketCapAssumed: boolean;
+            enterpriseValue: components["schemas"]["EnterpriseValue"];
+            /** @description Typical daily traded value: median of close x volume, 63 trading days */
+            adtv: components["schemas"]["Money"] | null;
+            /** @description Last valid price more than 3 trading days old */
+            stale: boolean;
+            /** @enum {string} */
+            source: "EODHD";
+            /** Format: date-time */
+            retrievedAt: string;
+            /** @example market-rules@1.0.0 */
+            rulesVersion: string | null;
+            closeConverted?: components["schemas"]["Converted"] | null;
+            marketCapConverted?: components["schemas"]["Converted"] | null;
+            adtvConverted?: components["schemas"]["Converted"] | null;
+        };
+        EnterpriseValue: {
+            /** @enum {string} */
+            status: "VALUE" | "UNAVAILABLE" | "NOT_MEANINGFUL";
+            value: components["schemas"]["Money"] | null;
+            /** @enum {string|null} */
+            reason: "NO_TOTAL_DEBT" | "NO_CASH" | "NO_MARKET_CAP" | "BANK" | "INSURANCE" | null;
+            totalDebt: components["schemas"]["Money"] | null;
+            cash: components["schemas"]["Money"] | null;
+            /** Format: int32 */
+            debtFiscalYear: number | null;
+            /** Format: int32 */
+            cashFiscalYear: number | null;
+            /** @example Excludes operating leases, preferred equity and minority interests */
+            note: string;
+            converted?: components["schemas"]["Converted"] | null;
+        };
+        ConversionUnavailable: {
+            /** @enum {string} */
+            reason: "NO_RATE_WITHIN_THRESHOLD";
+            /** Format: date */
+            latestRateDate: string | null;
+            /** @enum {string} */
+            currency: "USD" | "CAD";
+        };
+        /** @description Present only when the caller's base currency differs from the amount's currency */
+        Converted: components["schemas"]["ConvertedMoney"] | components["schemas"]["ConversionUnavailable"];
+        /** @description An amount in the caller's base currency (display only) */
+        ConvertedMoney: {
+            /** @example 5016291000000.00 */
             amount: string;
-            /** @example USD */
-            currency: string;
+            /** @enum {string} */
+            currency: "USD" | "CAD";
+            /**
+             * @description Native to base, 6 decimals, ECB cross rate
+             * @example 1.372370
+             */
+            rate: string;
+            /** Format: date */
+            rateDate: string;
+            /** @enum {string} */
+            source: "ECB";
         };
         CompanyDetail: {
             /** Format: uuid */
@@ -598,6 +929,19 @@ export interface components {
             inactiveReason?: components["schemas"]["InactiveReason"] | null;
             /** Format: date */
             inactiveSince?: string | null;
+            market?: components["schemas"]["MarketSnapshot"] | null;
+            /**
+             * @description What the size rule measured on the latest universe run (003)
+             * @enum {string}
+             */
+            sizeMeasure?: "MARKET_CAP" | "PUBLIC_FLOAT";
+            /** @description Active, below the liquidity threshold, kept by the 3-month rule (003) */
+            liquidityBuffer?: boolean;
+            /**
+             * Format: date
+             * @description First run below the size or liquidity threshold (003); null when neither
+             */
+            belowSince?: string | null;
             listingDetails: components["schemas"]["Listing"][];
             formerNames: string[];
             /** @example US */
@@ -642,6 +986,80 @@ export interface components {
             /** Format: date */
             delistedOn?: string | null;
             formerTickers: components["schemas"]["FormerTicker"][];
+            /** @enum {string} */
+            securityType?: "COMMON_STOCK";
+            /** @example Class C */
+            shareClass?: string | null;
+            /** @description Latest stored close, as traded */
+            latestClose?: components["schemas"]["Money"] | null;
+            /** Format: date */
+            latestCloseDate?: string | null;
+            /** @description Typical daily traded value: median close x volume over 63 trading days, USD */
+            adtv?: components["schemas"]["Money"] | null;
+            /** Format: date */
+            adtvAsOf?: string | null;
+            /** @example market-rules@1.0.0 */
+            adtvRulesVersion?: string | null;
+            /** @enum {string} */
+            primaryReason?: "SEC_FIRST_LISTED" | "MOST_TRADED" | "ONLY_LISTING";
+            /** @enum {string} */
+            historyStatus?: "LOADING" | "LOADED" | "NOT_IN_PRICE_PROVIDER";
+            /** @description Primary-class switches this listing took part in, oldest first */
+            primaryHistory?: components["schemas"]["PrimaryChange"][];
+        };
+        PrimaryChange: {
+            /** Format: date */
+            changedOn: string;
+            previousSecurity: components["schemas"]["Security"];
+            newSecurity: components["schemas"]["Security"];
+            previousAdtv?: components["schemas"]["Money"] | null;
+            newAdtv?: components["schemas"]["Money"] | null;
+        };
+        CompanyMarketMeasures: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: date */
+            asOf: string;
+            /**
+             * Format: date
+             * @description Null when no measures exist on or before asOf
+             */
+            tradeDate: string | null;
+            /** @description One entry per live listing, primary first */
+            listings: components["schemas"]["ListingMeasures"][];
+            marketCap: components["schemas"]["Money"] | null;
+            marketCapPartial: boolean;
+            missingClasses: string[];
+            /** @description Unlisted classes counted one for one at the primary close */
+            assumedClasses: string[];
+            /** Format: date */
+            sharesAsOf: string | null;
+            enterpriseValue: components["schemas"]["EnterpriseValue"] | null;
+            stale: boolean;
+            rulesVersion: string | null;
+            /** @example Prices by trading date; may include later provider corrections */
+            note: string | null;
+            marketCapConverted?: components["schemas"]["Converted"] | null;
+        };
+        ListingMeasures: {
+            /** Format: uuid */
+            listingId: string;
+            security: components["schemas"]["Security"];
+            primary: boolean;
+            /** Format: date */
+            tradeDate: string;
+            close: components["schemas"]["Money"];
+            drawdown: string;
+            high52w: components["schemas"]["Money"];
+            /** Format: date */
+            high52wDate: string;
+            /** @enum {string} */
+            highWindow: "FULL" | "SINCE_LISTING";
+            adtv: components["schemas"]["Money"] | null;
+            /** @example market-rules@1.0.0 */
+            rulesVersion: string;
+            closeConverted?: components["schemas"]["Converted"] | null;
+            adtvConverted?: components["schemas"]["Converted"] | null;
         };
         /** @description One fact for one period. Exactly one of `current` or `gap` is set unless `status` is UNKNOWN_AS_OF. */
         FactCell: {
@@ -722,6 +1140,12 @@ export interface components {
              */
             changeKind: "ORIGINAL" | "RESTATEMENT" | "SPLIT";
             filing: components["schemas"]["FilingRef"];
+            /** @description Share facts only: the value on the share basis of asOf; null when no split applies */
+            adjustedValue?: string | null;
+            /** @description Splits of the basis class with filed date < effective <= asOf, oldest first */
+            splitsApplied?: components["schemas"]["SplitEvent"][];
+            /** @example Class A equivalents */
+            shareClassBasis?: string | null;
         };
         FilingRef: {
             /** @example 0000200406-24-000013 */
@@ -824,6 +1248,32 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description No listing with this id */
+        ListingNotFound: {
+            headers: {
+                "X-Request-Id": components["headers"]["X-Request-Id"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "urn:problem:hl-invest:not-found",
+                 *       "title": "Not Found",
+                 *       "status": 404,
+                 *       "detail": "Listing 9f8e7d6c-0000-4000-8000-0000000000aa was not found",
+                 *       "instance": "/api/v1/listings/9f8e7d6c-0000-4000-8000-0000000000aa/prices",
+                 *       "timestamp": "2026-12-22T09:15:00Z",
+                 *       "traceId": "4be0baf6ee174255",
+                 *       "details": {
+                 *         "reason": "listing-not-found",
+                 *         "resource": "listing",
+                 *         "listingId": "9f8e7d6c-0000-4000-8000-0000000000aa"
+                 *       }
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description `asOf` is after today */
         AsOfInFuture: {
             headers: {
@@ -853,6 +1303,64 @@ export interface components {
                  *           "message": "must be today or earlier"
                  *         }
                  *       ]
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description `baseCurrency` is not one the app offers (USD, CAD) */
+        UnsupportedBaseCurrency: {
+            headers: {
+                "X-Request-Id": components["headers"]["X-Request-Id"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "urn:problem:hl-invest:unprocessable-entity",
+                 *       "title": "Unprocessable Entity",
+                 *       "status": 422,
+                 *       "detail": "1 field is invalid: baseCurrency",
+                 *       "instance": "/api/v1/users/me",
+                 *       "timestamp": "2026-12-23T09:15:00Z",
+                 *       "traceId": "4be0baf6ee174255",
+                 *       "details": {
+                 *         "reason": "unsupported-base-currency",
+                 *         "supported": "USD,CAD"
+                 *       },
+                 *       "errors": [
+                 *         {
+                 *           "pointer": "#/baseCurrency",
+                 *           "field": "baseCurrency",
+                 *           "code": "Supported",
+                 *           "message": "must be one of USD, CAD"
+                 *         }
+                 *       ]
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description No user record yet (call PUT /api/v1/users/me first) */
+        UserNotFound: {
+            headers: {
+                "X-Request-Id": components["headers"]["X-Request-Id"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "urn:problem:hl-invest:not-found",
+                 *       "title": "Not Found",
+                 *       "status": 404,
+                 *       "detail": "The caller has no user record yet; call PUT /api/v1/users/me first",
+                 *       "instance": "/api/v1/users/me",
+                 *       "timestamp": "2026-12-23T09:15:00Z",
+                 *       "traceId": "4be0baf6ee174255",
+                 *       "details": {
+                 *         "resource": "user",
+                 *         "reason": "user-not-found"
+                 *       }
                  *     }
                  */
                 "application/problem+json": components["schemas"]["Problem"];
@@ -1033,6 +1541,70 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    updateMyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description The updated profile */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserProfile"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["UserNotFound"];
+            422: components["responses"]["UnsupportedBaseCurrency"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listUniverseChanges: {
+        parameters: {
+            query?: {
+                /** @description A universe-refresh run; default the latest succeeded one */
+                jobRunId?: string;
+                kind?: components["schemas"]["UniverseChangeKind"];
+                /** @description Zero-based page index */
+                page?: number;
+                /** @description Page size */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of changes */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UniverseChangePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     listMetrics: {
         parameters: {
             query?: {
@@ -1059,6 +1631,43 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getListingPrices: {
+        parameters: {
+            query?: {
+                range?: "1Y" | "5Y" | "10Y" | "MAX";
+                basis?: "ADJUSTED" | "AS_TRADED";
+                /**
+                 * @description Basis and end date of the series (not in the future)
+                 * @example 2020-12-31
+                 */
+                asOf?: string;
+            };
+            header?: never;
+            path: {
+                listingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The series */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceSeries"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["ListingNotFound"];
+            422: components["responses"]["AsOfInFuture"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
@@ -1154,6 +1763,37 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    listCoverageListings: {
+        parameters: {
+            query: {
+                issue: "STALE" | "GAPS" | "FAILED_BARS" | "CORRECTIONS" | "SPLIT_MISMATCH" | "HISTORY_LOADING" | "NOT_IN_PRICE_PROVIDER" | "SYMBOL_PENDING";
+                /** @description Zero-based page index */
+                page?: number;
+                /** @description Page size */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page, ordered by company name, then ticker */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverageListingPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     listCoverageCompanies: {
         parameters: {
             query: {
@@ -1197,7 +1837,7 @@ export interface operations {
                 scorecardModel?: components["schemas"]["ScorecardModel"];
                 cyclical?: boolean;
                 status?: components["schemas"]["CompanyStatus"];
-                sort?: "name,asc" | "name,desc" | "publicFloat,desc" | "publicFloat,asc";
+                sort?: "name,asc" | "name,desc" | "publicFloat,desc" | "publicFloat,asc" | "drawdown,asc" | "drawdown,desc" | "marketCap,desc" | "marketCap,asc" | "enterpriseValue,desc" | "enterpriseValue,asc";
                 /** @description Zero-based page index */
                 page?: number;
                 /** @description Page size */
@@ -1249,6 +1889,41 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["CompanyNotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getCompanyMarketMeasures: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Trading date to look back to (not in the future)
+                 * @example 2020-03-23
+                 */
+                asOf?: string;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The snapshot */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyMarketMeasures"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["CompanyNotFound"];
+            422: components["responses"]["AsOfInFuture"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

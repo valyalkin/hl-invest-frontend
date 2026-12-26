@@ -6,6 +6,8 @@ const UNITS: Record<MetricDefinition['unitKind'], string> = {
   MONEY: 'Money, in the currency the company reports',
   SHARES: 'Number of shares',
   PER_SHARE: 'Money per share',
+  PRICE: 'Price per share, in the listing currency',
+  RATIO: 'Ratio, shown as a percentage',
 };
 
 /** One fact in the Metrics guide (002 FR-022). Its `id` is the fact key, the target of `/metrics#<key>`. */

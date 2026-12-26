@@ -80,3 +80,14 @@ describe('companiesHref', () => {
     expect(companiesHref({}, 0)).toBe('/companies');
   });
 });
+
+describe('parseCompanyQuery market sorts (003 US1)', () => {
+  it.each([
+    'drawdown,asc',
+    'drawdown,desc',
+    'marketCap,desc',
+    'enterpriseValue,asc',
+  ])('accepts %s', (sort) => {
+    expect(parseCompanyQuery({ sort }).sort).toBe(sort);
+  });
+});

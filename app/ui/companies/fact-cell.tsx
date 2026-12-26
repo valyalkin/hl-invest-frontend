@@ -32,6 +32,13 @@ export function splitRatio(current: string, earlier: string): string | null {
   return `×1/${Number((1 / ratio).toFixed(2))}`;
 }
 
+/** "10:1 on 10 Jun 2024, 4:1 on 31 Aug 2020": the splits applied to a share count (003 R-212). */
+export function splitsLabel(value: FactValue): string {
+  return (value.splitsApplied ?? [])
+    .map((split) => `${split.ratio} on ${formatDate(split.effectiveDate)}`)
+    .join(', ');
+}
+
 /** The value this one replaced: the latest earlier filing. */
 function previous(cell: Cell): FactValue | undefined {
   return [...(cell.history ?? [])]
@@ -110,6 +117,9 @@ export default function FactCell({
   }
 
   const value = cell.current;
+  const adjusted = value.adjustedValue ?? null;
+  const shown = adjusted ?? value.value;
+  const basis = value.shareClassBasis ? ` in ${value.shareClassBasis}` : '';
   const history = cell.history ?? [];
   const earlier = previous(cell);
   const ratio =
@@ -125,9 +135,18 @@ export default function FactCell({
     <details className="group">
       <summary
         className="cursor-pointer list-none whitespace-nowrap tabular-nums focus-visible:outline-2 focus-visible:outline-brand"
-        aria-label={`${factName}, ${periodLabel}: ${formatFactAmount(value.value, value.unit)}`}
+        aria-label={`${factName}, ${periodLabel}: ${formatFactAmount(shown, value.unit)}${basis}`}
       >
-        {formatFactAmount(value.value, value.unit)}
+        {formatFactAmount(shown, value.unit)}
+        {adjusted !== null && (
+          <span
+            className={`${marker} bg-brand-tint text-brand-strong ring-brand/30`}
+            aria-label={`Adjusted to ${formatDate(asOf)} basis: ${splitsLabel(value)}`}
+            title={`Adjusted to ${formatDate(asOf)} basis: ${splitsLabel(value)}`}
+          >
+            S+
+          </span>
+        )}
         {value.fallback && (
           <span
             className={`${marker} bg-warn-tint text-warn ring-warn/30`}
@@ -158,10 +177,34 @@ export default function FactCell({
       </summary>
       <div className="absolute z-10 mt-1 w-96 max-w-[90vw] rounded-md border border-line bg-surface p-3 text-left text-xs text-ink shadow-lg">
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          <dt className="text-muted">Value</dt>
-          <dd className="tabular-nums">
-            {formatExact(value.value, value.unit)}
-          </dd>
+          {adjusted !== null ? (
+            <>
+              <dt className="text-muted">Value</dt>
+              <dd className="tabular-nums">
+                {formatExact(adjusted, value.unit)} (on the {formatDate(asOf)}{' '}
+                share basis)
+              </dd>
+              <dt className="text-muted">As filed</dt>
+              <dd className="tabular-nums">
+                {formatExact(value.value, value.unit)}
+              </dd>
+              <dt className="text-muted">Splits applied</dt>
+              <dd>{splitsLabel(value)}</dd>
+            </>
+          ) : (
+            <>
+              <dt className="text-muted">Value</dt>
+              <dd className="tabular-nums">
+                {formatExact(value.value, value.unit)}
+              </dd>
+            </>
+          )}
+          {value.shareClassBasis && (
+            <>
+              <dt className="text-muted">Basis</dt>
+              <dd>in {value.shareClassBasis}</dd>
+            </>
+          )}
           <dt className="text-muted">Source</dt>
           <dd>SEC EDGAR</dd>
           <dt className="text-muted">Line</dt>

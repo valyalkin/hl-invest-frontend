@@ -6,14 +6,18 @@ import {
   fetchCompanies,
   fetchCompany,
   fetchCompanyFacts,
+  fetchCompanyMarketMeasures,
+  fetchListingPrices,
   fetchMetrics,
   fetchCoverage,
   fetchCoverageCompanies,
   fetchJobRuns,
   fetchJobStatuses,
+  fetchUniverseChanges,
 } from '@/app/lib/data';
 import { ApiError, ApiUnavailableError } from '@/app/lib/definitions';
 import {
+  AAPL_LISTING_ID,
   APPLE_ID,
   HEARTBEAT_ID,
   companyDetail,
@@ -24,7 +28,10 @@ import {
   metricPage,
   jobRunPage,
   jobStatusPage,
+  marketMeasures,
+  priceSeries,
   profile,
+  universeChangePage,
 } from '@/mocks/fixtures';
 
 const { getAccessToken, redirect, notFound } = vi.hoisted(() => ({
@@ -301,5 +308,112 @@ describe('fetchCoverageCompanies', () => {
     expect(seen?.url.searchParams.get('issue')).toBe('STALE');
     expect(seen?.url.searchParams.get('page')).toBe('2');
     expect(seen?.url.searchParams.get('size')).toBe('50');
+  });
+});
+
+describe('fetchCompanyMarketMeasures', () => {
+  it('reads today without asOf, and passes asOf when set', async () => {
+    const seen: Seen[] = [];
+    server.use(
+      http.get(`${API}/companies/:companyId/market-measures`, ({ request }) => {
+        seen.push(capture(request));
+        return HttpResponse.json(marketMeasures());
+      }),
+    );
+
+    await expect(fetchCompanyMarketMeasures(APPLE_ID)).resolves.toEqual(
+      marketMeasures(),
+    );
+    await fetchCompanyMarketMeasures(APPLE_ID, '2020-03-23');
+
+    expect(seen[0]?.url.pathname).toBe(
+      `/api/v1/companies/${APPLE_ID}/market-measures`,
+    );
+    expect(seen[0]?.url.search).toBe('');
+    expect(seen[1]?.url.searchParams.get('asOf')).toBe('2020-03-23');
+    expect(seen[0]?.auth).toBe('Bearer test-token');
+  });
+
+  it('renders the not-found page on a 404', async () => {
+    server.use(
+      http.get(`${API}/companies/:companyId/market-measures`, () =>
+        HttpResponse.json({ status: 404 }, { status: 404 }),
+      ),
+    );
+    await expect(fetchCompanyMarketMeasures(APPLE_ID)).rejects.toThrow(
+      'NEXT_NOT_FOUND',
+    );
+  });
+});
+
+describe('fetchListingPrices', () => {
+  it('sends range, basis and asOf for the listing', async () => {
+    const seen: Seen[] = [];
+    server.use(
+      http.get(`${API}/listings/:listingId/prices`, ({ request }) => {
+        seen.push(capture(request));
+        return HttpResponse.json(priceSeries());
+      }),
+    );
+
+    await expect(
+      fetchListingPrices(
+        `/companies/${APPLE_ID}`,
+        AAPL_LISTING_ID,
+        '5Y',
+        'AS_TRADED',
+        '2020-12-31',
+      ),
+    ).resolves.toEqual(priceSeries());
+    await fetchListingPrices(
+      `/companies/${APPLE_ID}`,
+      AAPL_LISTING_ID,
+      '1Y',
+      'ADJUSTED',
+    );
+
+    expect(seen[0]?.url.pathname).toBe(
+      `/api/v1/listings/${AAPL_LISTING_ID}/prices`,
+    );
+    expect(Object.fromEntries(seen[0]?.url.searchParams ?? [])).toEqual({
+      range: '5Y',
+      basis: 'AS_TRADED',
+      asOf: '2020-12-31',
+    });
+    expect(seen[1]?.url.searchParams.has('asOf')).toBe(false);
+  });
+
+  it('lets a failure reach the caller, so the section can degrade', async () => {
+    server.use(
+      http.get(`${API}/listings/:listingId/prices`, () =>
+        HttpResponse.json({ status: 500 }, { status: 500 }),
+      ),
+    );
+    await expect(
+      fetchListingPrices(
+        `/companies/${APPLE_ID}`,
+        AAPL_LISTING_ID,
+        '1Y',
+        'ADJUSTED',
+      ),
+    ).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe('fetchUniverseChanges', () => {
+  it('sends the page size, and the kind when given', async () => {
+    const seen: Seen[] = [];
+    server.use(
+      http.get(`${API}/universe-changes`, ({ request }) => {
+        seen.push(capture(request));
+        return HttpResponse.json(universeChangePage());
+      }),
+    );
+    await expect(fetchUniverseChanges()).resolves.toEqual(universeChangePage());
+    await fetchUniverseChanges('NOT_ADMITTED', 1);
+    expect(seen[0]?.url.searchParams.get('kind')).toBeNull();
+    expect(seen[0]?.url.searchParams.get('size')).toBe('100');
+    expect(seen[1]?.url.searchParams.get('kind')).toBe('NOT_ADMITTED');
+    expect(seen[1]?.url.searchParams.get('page')).toBe('1');
   });
 });

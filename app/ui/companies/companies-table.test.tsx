@@ -1,7 +1,12 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import CompaniesTable from '@/app/ui/companies/companies-table';
-import { APPLE_ID, company } from '@/mocks/fixtures';
+import {
+  APPLE_ID,
+  company,
+  enterpriseValue,
+  marketSnapshot,
+} from '@/mocks/fixtures';
 
 /** The table row whose header cell is the company's name. */
 const row = (name: string) => {
@@ -101,9 +106,119 @@ describe('CompaniesTable', () => {
       'Scorecard',
       'Public float',
       'Years',
+      'Close',
+      'Drawdown',
+      'Market cap',
+      'Enterprise value',
+      'Typical daily traded value',
       'Status',
     ]) {
       expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
     }
+  });
+});
+
+describe('CompaniesTable market columns (003 US1)', () => {
+  it('shows close with date, drawdown, market cap, EV and traded value, and the drawdown note once', () => {
+    render(
+      <CompaniesTable companies={[company({ market: marketSnapshot() })]} />,
+    );
+    const apple = within(row('Apple Inc.'));
+    expect(apple.getByText('US$210.54')).toBeVisible();
+    expect(apple.getByText('21 Dec 2026')).toBeVisible();
+    expect(apple.getByRole('button', { name: '\u221232.1%' })).toBeVisible();
+    expect(apple.getAllByRole('button', { name: 'US$3.1 T' })).toHaveLength(2);
+    expect(apple.getByText('US$11.2 B')).toBeVisible();
+    expect(
+      screen.getByText(
+        'Drawdown: A fall in price says nothing about value on its own.',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('in CAD shows each converted amount under its US dollar one (003 US4)', () => {
+    render(
+      <CompaniesTable
+        companies={[
+          company({
+            market: marketSnapshot({
+              closeConverted: {
+                amount: '288.93',
+                currency: 'CAD' as const,
+                rate: '1.372339',
+                rateDate: '2026-12-18',
+                source: 'ECB' as const,
+              },
+              marketCapConverted: {
+                amount: '4289000000000.00',
+                currency: 'CAD' as const,
+                rate: '1.372339',
+                rateDate: '2026-12-18',
+                source: 'ECB' as const,
+              },
+              adtvConverted: {
+                reason: 'NO_RATE_WITHIN_THRESHOLD',
+                latestRateDate: '2026-12-10',
+                currency: 'CAD',
+              },
+              enterpriseValue: enterpriseValue({
+                converted: {
+                  amount: '4289400000000.00',
+                  currency: 'CAD' as const,
+                  rate: '1.372339',
+                  rateDate: '2026-12-18',
+                  source: 'ECB' as const,
+                },
+              }),
+            }),
+          }),
+        ]}
+      />,
+    );
+    const apple = within(row('Apple Inc.'));
+    expect(apple.getByRole('button', { name: 'CAD 288.93' })).toBeVisible();
+    expect(apple.getAllByRole('button', { name: 'CAD 4.3 T' })).toHaveLength(2);
+    expect(apple.getByText('CAD n/a: no rate within 5 days')).toBeVisible();
+    expect(apple.getByText('US$210.54')).toBeVisible();
+  });
+
+  it('marks stale prices, partial caps, n/m EV, and companies without market data', () => {
+    render(
+      <CompaniesTable
+        companies={[
+          company({
+            name: 'Bank Corp',
+            id: 'b',
+            market: marketSnapshot({
+              stale: true,
+              marketCapPartial: true,
+              enterpriseValue: enterpriseValue({
+                status: 'NOT_MEANINGFUL',
+                value: null,
+                reason: 'BANK',
+              }),
+              adtv: null,
+            }),
+          }),
+          company({ name: 'No Prices Inc.', id: 'n' }),
+        ]}
+      />,
+    );
+    const bank = within(row('Bank Corp'));
+    expect(bank.getByText('Stale')).toBeVisible();
+    expect(bank.getByText('partial: class not counted')).toBeVisible();
+    expect(bank.getByRole('button', { name: 'n/m (bank)' })).toBeVisible();
+    expect(bank.getByText('—')).toBeVisible();
+    expect(
+      within(row('No Prices Inc.')).getByText('No market data'),
+    ).toBeVisible();
+  });
+
+  it('shows a banner, not empty columns, when no company on the page has market data', () => {
+    render(<CompaniesTable companies={[company()]} />);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Market data unavailable: prices are not loaded yet.',
+    );
   });
 });

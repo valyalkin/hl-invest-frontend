@@ -8,6 +8,7 @@ export const GROUPS: Record<MetricDefinition['statementGroup'], string> = {
   SHARES: 'Shares',
   FINANCIALS: 'Bank-specific',
   REIT: 'REIT-specific',
+  MARKET: 'Market',
 };
 
 export const GROUP_ORDER = Object.keys(GROUPS) as Array<

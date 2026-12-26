@@ -67,6 +67,7 @@ test.describe('002 US4: Metrics guide', () => {
       'Shares',
       'Bank-specific',
       'REIT-specific',
+      'Market',
     ]);
     await expect(
       page.getByRole('article', { name: 'Revenue', exact: true }),

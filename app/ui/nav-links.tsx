@@ -9,6 +9,7 @@ export const NAV_LINKS: ReadonlyArray<{ href: Route; label: string }> = [
   { href: '/companies', label: 'Companies' },
   { href: '/data-status', label: 'Data status' },
   { href: '/metrics', label: 'Metrics guide' },
+  { href: '/settings', label: 'Settings' },
 ];
 
 /** The sections, the current one marked with aria-current (FR-009). Client only for the path. */

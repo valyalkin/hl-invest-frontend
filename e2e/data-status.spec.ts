@@ -38,12 +38,12 @@ test.describe('US3: Data status', () => {
   test.beforeEach(async ({ page }) => {
     // Signs in first: without credentials the spec skips before touching the database.
     await signIn(page);
-    sql('TRUNCATE job_runs');
+    sql('TRUNCATE job_runs CASCADE');
   });
 
   test.afterAll(() => {
     if (process.env.E2E_USERNAME) {
-      sql('TRUNCATE job_runs');
+      sql('TRUNCATE job_runs CASCADE');
     }
   });
 

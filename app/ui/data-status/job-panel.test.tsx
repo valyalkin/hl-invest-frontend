@@ -6,6 +6,13 @@ import { failedRun, job, run, runningRun, timedOutRun } from '@/mocks/fixtures';
 
 const panel = () => screen.getByRole('region', { name: 'Heartbeat' });
 
+/** The definition next to a term, paired by position like the panels render them. */
+function definitionOf(term: string): string | null | undefined {
+  const terms = screen.getAllByRole('term').map((t) => t.textContent);
+  const values = screen.getAllByRole('definition').map((v) => v.textContent);
+  return values[terms.indexOf(term)];
+}
+
 describe('JobPanel display rules', () => {
   it('never run: "No runs yet", no badge', () => {
     render(
@@ -89,5 +96,44 @@ describe('JobPanel display rules', () => {
   it('shows no rules version for a job without rules', () => {
     render(<JobPanel job={job()} />);
     expect(screen.queryByText('Rules')).toBeNull();
+  });
+
+  it('a price run that stopped at the budget says so and shows its calls', () => {
+    render(
+      <JobPanel
+        job={job({
+          latestRun: run({
+            outcomeDetail: 'BUDGET_REACHED',
+            providerCalls: 9700,
+          }),
+        })}
+      />,
+    );
+    expect(panel()).toHaveTextContent(
+      'Stopped at the daily call budget: continues next run',
+    );
+    expect(definitionOf('Provider calls')).toBe('9,700');
+  });
+
+  it('a price run without a key says market data is unavailable', () => {
+    render(
+      <JobPanel
+        job={job({
+          latestRun: run({
+            outcomeDetail: 'NO_PROVIDER_KEY',
+            providerCalls: 0,
+          }),
+        })}
+      />,
+    );
+    expect(panel()).toHaveTextContent(
+      'No price provider key: market data unavailable',
+    );
+  });
+
+  it('a job without provider calls shows no calls and no outcome', () => {
+    render(<JobPanel job={job()} />);
+    expect(screen.queryByText('Provider calls')).toBeNull();
+    expect(screen.queryByText(/call budget/)).toBeNull();
   });
 });

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatMoneyPrice,
+  formatPrice,
+  formatRatioPercent,
   currencyLabel,
   durationHours,
   formatCompact,
@@ -198,5 +201,27 @@ describe('company labels', () => {
   it('reads a date as a calendar day', () => {
     expect(formatDate('2024-06-28')).toBe('28 Jun 2024');
     expect(formatDate('garbage')).toBe('garbage');
+  });
+});
+
+describe('market formatting (web-routes.md "Formatting")', () => {
+  it('writes a ratio as a percentage with 1 decimal and a real minus sign', () => {
+    expect(formatRatioPercent('-0.321456')).toBe('\u221232.1%');
+    expect(formatRatioPercent('0.050000')).toBe('5.0%');
+    expect(formatRatioPercent('0.000000')).toBe('0.0%');
+    expect(formatRatioPercent('-0.000400')).toBe('0.0%');
+    expect(formatRatioPercent('n/a')).toBe('n/a');
+  });
+
+  it('writes prices with 2 decimals, or 4 under 1.00', () => {
+    expect(formatPrice('129.040000')).toBe('129.04');
+    expect(formatPrice('0.451234')).toBe('0.4512');
+    expect(formatPrice('x')).toBe('x');
+    expect(formatMoneyPrice({ amount: '129.040000', currency: 'USD' })).toBe(
+      'US$129.04',
+    );
+    expect(formatMoneyPrice({ amount: '12.5', currency: 'EUR' })).toBe(
+      '12.50 EUR',
+    );
   });
 });

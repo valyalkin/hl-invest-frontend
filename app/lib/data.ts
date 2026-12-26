@@ -6,21 +6,34 @@ import { authedFetch } from '@/app/lib/api';
 import {
   ApiError,
   type CompanyDetail,
+  type CompanyMarketMeasures,
   type CompanyQuery,
   type CompanySummaryPage,
   type CoverageCompanyPage,
   type CoverageIssue,
+  type CoverageListingPage,
+  type PriceIssue,
   type CoverageSummary,
   type FactTable,
   type JobRunPage,
   type JobStatusPage,
   type MetricPage,
+  type PriceBasis,
+  type PriceRange,
+  type PriceSeries,
   UnauthenticatedError,
+  type UniverseChangeKind,
+  type UniverseChangePage,
   type UserProfile,
 } from '@/app/lib/definitions';
 
 type Page =
-  '/home' | '/data-status' | '/companies' | `/companies/${string}` | '/metrics';
+  | '/home'
+  | '/data-status'
+  | '/companies'
+  | `/companies/${string}`
+  | '/metrics'
+  | '/settings';
 
 /**
  * Every read is per user and never cached. A rejected or unusable token sends the user to sign in
@@ -46,8 +59,10 @@ async function read<T>(
  * Creates or refreshes the caller's record and returns it (PUT /api/v1/users/me). 200 and 201 are
  * the same to the UI. Idempotent, so safe on every view of Home.
  */
-export async function ensureMyProfile(): Promise<UserProfile> {
-  return read<UserProfile>('/home', '/api/v1/users/me', { method: 'PUT' });
+export async function ensureMyProfile(
+  page: Page = '/home',
+): Promise<UserProfile> {
+  return read<UserProfile>(page, '/api/v1/users/me', { method: 'PUT' });
 }
 
 /** Every registered job with its latest and last successful run (GET /api/v1/jobs). */
@@ -129,6 +144,44 @@ export async function fetchCompanyFacts(
   );
 }
 
+/**
+ * The company's stored market measures (GET /api/v1/companies/{id}/market-measures): today's, or
+ * with `asOf` those of the latest trading day on or before it (003 FR-007a).
+ */
+export async function fetchCompanyMarketMeasures(
+  id: string,
+  asOf?: string,
+): Promise<CompanyMarketMeasures> {
+  const encoded = encodeURIComponent(id);
+  const query = asOf ? `?asOf=${encodeURIComponent(asOf)}` : '';
+  return readOrNotFound<CompanyMarketMeasures>(
+    `/companies/${encoded}`,
+    `/api/v1/companies/${encoded}/market-measures${query}`,
+  );
+}
+
+/**
+ * One listing's daily closes for the chart (GET /api/v1/listings/{id}/prices). `page` is the
+ * company page the chart is on, for the sign-in round trip. Failures propagate: the price section
+ * shows "Market data unavailable" instead of failing the page.
+ */
+export async function fetchListingPrices(
+  page: `/companies/${string}`,
+  listingId: string,
+  range: PriceRange,
+  basis: PriceBasis,
+  asOf?: string,
+): Promise<PriceSeries> {
+  const params = new URLSearchParams({ range, basis });
+  if (asOf) {
+    params.set('asOf', asOf);
+  }
+  return read<PriceSeries>(
+    page,
+    `/api/v1/listings/${encodeURIComponent(listingId)}/prices?${params.toString()}`,
+  );
+}
+
 /** Every fact's guide entry, in guide order (GET /api/v1/metrics; fewer than 100 facts). */
 export async function fetchMetrics(
   page: Page = '/companies',
@@ -157,5 +210,45 @@ export async function fetchCoverageCompanies(
   return read<CoverageCompanyPage>(
     '/data-status',
     `/api/v1/coverage/companies?${params.toString()}`,
+  );
+}
+
+/** Live listings with one price-data issue (GET /api/v1/coverage/listings, 003 US5). */
+export async function fetchCoverageListings(
+  issue: PriceIssue,
+  page = 0,
+): Promise<CoverageListingPage> {
+  const params = new URLSearchParams({
+    issue,
+    page: String(page),
+    size: String(COVERAGE_PAGE_SIZE),
+  });
+  return read<CoverageListingPage>(
+    '/data-status',
+    `/api/v1/coverage/listings?${params.toString()}`,
+  );
+}
+
+/** Page size of the universe review list. */
+export const UNIVERSE_CHANGES_PAGE_SIZE = 100;
+
+/**
+ * The latest universe run's review list, optionally one kind (GET /api/v1/universe-changes,
+ * 003 FR-014). Named like the other `fetch…` reads.
+ */
+export async function fetchUniverseChanges(
+  kind?: UniverseChangeKind,
+  page = 0,
+): Promise<UniverseChangePage> {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(UNIVERSE_CHANGES_PAGE_SIZE),
+  });
+  if (kind) {
+    params.set('kind', kind);
+  }
+  return read<UniverseChangePage>(
+    '/data-status',
+    `/api/v1/universe-changes?${params.toString()}`,
   );
 }
