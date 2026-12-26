@@ -77,6 +77,7 @@ function MarketCells({ company }: { company: CompanySummary }) {
         <MarketCap
           marketCap={market.marketCap}
           partial={market.marketCapPartial ?? false}
+          assumed={market.marketCapAssumed ?? false}
           converted={market.marketCapConverted}
         />
       </td>

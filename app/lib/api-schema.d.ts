@@ -839,6 +839,8 @@ export interface components {
             highWindow: "FULL" | "SINCE_LISTING";
             marketCap: components["schemas"]["Money"] | null;
             marketCapPartial: boolean;
+            /** @description Includes unlisted classes valued at the listed close, one for one */
+            marketCapAssumed: boolean;
             enterpriseValue: components["schemas"]["EnterpriseValue"];
             /** @description Typical daily traded value: median of close x volume, 63 trading days */
             adtv: components["schemas"]["Money"] | null;
@@ -1028,6 +1030,8 @@ export interface components {
             marketCap: components["schemas"]["Money"] | null;
             marketCapPartial: boolean;
             missingClasses: string[];
+            /** @description Unlisted classes counted one for one at the primary close */
+            assumedClasses: string[];
             /** Format: date */
             sharesAsOf: string | null;
             enterpriseValue: components["schemas"]["EnterpriseValue"] | null;

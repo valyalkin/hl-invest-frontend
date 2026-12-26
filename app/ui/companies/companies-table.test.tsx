@@ -207,7 +207,7 @@ describe('CompaniesTable market columns (003 US1)', () => {
     );
     const bank = within(row('Bank Corp'));
     expect(bank.getByText('Stale')).toBeVisible();
-    expect(bank.getByText('partial: unlisted class not counted')).toBeVisible();
+    expect(bank.getByText('partial: class not counted')).toBeVisible();
     expect(bank.getByRole('button', { name: 'n/m (bank)' })).toBeVisible();
     expect(bank.getByText('—')).toBeVisible();
     expect(

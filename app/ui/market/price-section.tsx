@@ -117,6 +117,7 @@ export default function PriceSection({
               partial={measures.marketCapPartial}
               sharesAsOf={measures.sharesAsOf}
               missingClasses={measures.missingClasses}
+              assumedClasses={measures.assumedClasses}
               converted={measures.marketCapConverted}
             />
           </Fact>

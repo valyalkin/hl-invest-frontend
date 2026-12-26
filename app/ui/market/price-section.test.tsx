@@ -164,7 +164,7 @@ describe('PriceSection', () => {
         {...base}
         measures={marketMeasures({
           marketCapPartial: true,
-          missingClasses: ['Class B'],
+          missingClasses: ['us-gaap:CommonClassBMember'],
           enterpriseValue: enterpriseValue({
             status: 'NOT_MEANINGFUL',
             value: null,
@@ -174,7 +174,7 @@ describe('PriceSection', () => {
       />,
     );
     expect(
-      screen.getByText('partial: unlisted class not counted (Class B)'),
+      screen.getByText('partial: class not counted (Class B)'),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: 'n/m (bank)' })).toBeVisible();
   });

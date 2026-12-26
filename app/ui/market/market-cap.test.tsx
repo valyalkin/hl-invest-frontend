@@ -17,14 +17,46 @@ describe('MarketCap', () => {
     expect(screen.queryByText(/partial/)).toBeNull();
   });
 
-  it('says a partial value leaves out the unlisted classes', () => {
-    render(<MarketCap marketCap={cap} partial missingClasses={['Class B']} />);
+  it('says a partial value leaves out a class, by its letter', () => {
+    render(
+      <MarketCap
+        marketCap={cap}
+        partial
+        missingClasses={['us-gaap:CommonClassBMember']}
+      />,
+    );
     expect(
-      screen.getByText('partial: unlisted class not counted (Class B)'),
+      screen.getByText('partial: class not counted (Class B)'),
     ).toBeVisible();
     expect(screen.getByRole('button')).toHaveAccessibleDescription(
       'Market cap = close × shares outstanding, with the latest filed share count.',
     );
+  });
+
+  it('says when unlisted classes count at the listed price, naming them', () => {
+    render(
+      <MarketCap
+        marketCap={cap}
+        partial={false}
+        assumedClasses={[
+          'us-gaap:CommonClassBMember',
+          'brc:NonvotingCommonStockMember',
+        ]}
+      />,
+    );
+    expect(
+      screen.getByText(
+        'includes unlisted classes at the listed price (Class B, nonvoting common stock)',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/partial/)).toBeNull();
+  });
+
+  it('marks a list value that counts unlisted classes at the listed price', () => {
+    render(<MarketCap marketCap={cap} partial={false} assumed />);
+    expect(
+      screen.getByText('includes unlisted classes at the listed price'),
+    ).toBeVisible();
   });
 
   it('shows a dash, never zero, without a value', () => {
