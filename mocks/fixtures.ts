@@ -524,6 +524,7 @@ export function enterpriseValue(
     cash: { amount: '29900000000.00', currency: 'USD' },
     debtFiscalYear: 2024,
     cashFiscalYear: 2024,
+    debtReviewedNone: false,
     note: 'Excludes operating leases, preferred equity and minority interests',
     ...overrides,
   };
