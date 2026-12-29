@@ -868,6 +868,8 @@ export interface components {
             debtFiscalYear: number | null;
             /** Format: int32 */
             cashFiscalYear: number | null;
+            /** @description Debt counted as zero: the company was reviewed as carrying no debt */
+            debtReviewedNone: boolean;
             /** @example Excludes operating leases, preferred equity and minority interests */
             note: string;
             converted?: components["schemas"]["Converted"] | null;

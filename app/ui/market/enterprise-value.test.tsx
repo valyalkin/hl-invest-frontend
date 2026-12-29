@@ -13,6 +13,23 @@ describe('EnterpriseValue', () => {
     );
   });
 
+  it('says no debt (reviewed) when debt counts as zero for a reviewed debt-free company', () => {
+    render(
+      <EnterpriseValue
+        ev={enterpriseValue({
+          totalDebt: { amount: '0.00', currency: 'USD' },
+          debtReviewedNone: true,
+        })}
+      />,
+    );
+    expect(screen.getByText('no debt (reviewed)')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'US$3.1 T' }),
+    ).toHaveAccessibleDescription(
+      'Enterprise value = market cap + total debt − cash. Total debt none (the company was reviewed as carrying no debt) (FY2024), cash US$29.9 B (FY2024). Excludes operating leases, preferred equity and minority interests.',
+    );
+  });
+
   it('is n/m for banks and insurers', () => {
     const { rerender } = render(
       <EnterpriseValue

@@ -24,7 +24,8 @@ function fiscalYear(year: number | null | undefined): string {
 /**
  * Enterprise value = market cap + total debt − cash (spec FR-008a): the value with its inputs and
  * fiscal years; "n/m" for banks and insurers, whose debt and cash are their business; "—" with the
- * reason when an input is missing. Never computed with a missing input taken as zero.
+ * reason when an input is missing. Never computed with a missing input taken as zero, except debt
+ * for a company reviewed as debt-free, which says "no debt (reviewed)" (market-rules 1.6.0).
  */
 export default function EnterpriseValue({ ev }: { ev: Ev }) {
   if (ev.status === 'NOT_MEANINGFUL') {
@@ -48,11 +49,18 @@ export default function EnterpriseValue({ ev }: { ev: Ev }) {
     <span className="inline-flex flex-col gap-1">
       <InfoTooltip label={formatMoneyCompact(ev.value)}>
         Enterprise value = market cap + total debt − cash. Total debt{' '}
-        {ev.totalDebt ? formatMoneyCompact(ev.totalDebt) : '—'}
+        {ev.debtReviewedNone
+          ? 'none (the company was reviewed as carrying no debt)'
+          : ev.totalDebt
+            ? formatMoneyCompact(ev.totalDebt)
+            : '—'}
         {fiscalYear(ev.debtFiscalYear)}, cash{' '}
         {ev.cash ? formatMoneyCompact(ev.cash) : '—'}
         {fiscalYear(ev.cashFiscalYear)}. {ev.note ?? EXCLUSIONS}.
       </InfoTooltip>
+      {ev.debtReviewedNone ? (
+        <span className="text-xs text-muted">no debt (reviewed)</span>
+      ) : null}
       <ConvertedAmount converted={ev.converted} />
     </span>
   );
